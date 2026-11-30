@@ -30,7 +30,7 @@ class BuildCompanySearchResults implements ShouldQueue
         $base = CompanySearchQuery::results($this->payload);
         $total = (clone $base)->distinct()->count('id');
         $data = $base
-            ->select(CompanySearchQuery::safeColumns())
+            ->select(isset($this->payload['directory_filters']) ? ['id', 'CompanyName', 'CTI_Score'] : CompanySearchQuery::safeColumns())
             ->orderByDesc('CTI_Score')
             ->orderBy('CompanyName')
             ->limit(250)

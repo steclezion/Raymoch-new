@@ -66,6 +66,7 @@ export function fetchCompanies(filters = {}) {
     page: filters.page,
     per_page: filters.perPage,
     q: filters.q,
+    company_name: filters.companyName,
     region_ids: filters.regionId,
     country_ids: countryId,
     state_ids: filters.stateId,
@@ -87,26 +88,63 @@ export function fetchCompanies(filters = {}) {
   return fetchJSON(`${API_BASE}/companies${query ? `?${query}` : ""}`);
 }
 
+export const GOOGLE_MAPS_AUTH_FAILURE = "raymoch:google-maps-auth-failure";
+const GOOGLE_MAPS_AUTH_MESSAGE = "Google Maps could not authorize the embedded map.";
 let googleMapsLoadingPromise = null;
+let googleMapsAuthFailed = false;
+let googleMapsAuthHandlerInstalled = false;
+let googleMapsLoadAttempt = 0;
 
 export function loadGoogleMapsScript() {
-  if (window.google?.maps) return Promise.resolve();
-  if (googleMapsLoadingPromise) return googleMapsLoadingPromise;
+  const key = GOOGLE_MAPS_KEY?.trim();
+  if (!key) return Promise.reject(new Error("The embedded map is not configured."));
+  if (googleMapsAuthFailed) return Promise.reject(new Error(GOOGLE_MAPS_AUTH_MESSAGE));
 
-  if (!GOOGLE_MAPS_KEY) {
-    return Promise.reject(new Error("Missing VITE_GOOGLE_MAPS_KEY in .env file"));
+  if (!googleMapsAuthHandlerInstalled) {
+    googleMapsAuthHandlerInstalled = true;
+    const previousHandler = window.gm_authFailure;
+    window.gm_authFailure = () => {
+      googleMapsAuthFailed = true;
+      window.dispatchEvent(new Event(GOOGLE_MAPS_AUTH_FAILURE));
+      previousHandler?.();
+    };
   }
+
+  if (googleMapsLoadingPromise) return googleMapsLoadingPromise;
+  if (window.google?.maps?.Map) return Promise.resolve();
 
   googleMapsLoadingPromise = new Promise((resolve, reject) => {
     const script = document.createElement("script");
-    script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(
-      GOOGLE_MAPS_KEY
-    )}`;
+    const callback = `__raymochGoogleMapsReady${++googleMapsLoadAttempt}`;
+    const parameters = new URLSearchParams({ key, callback, loading: "async" });
+    const onAuthFailure = () => fail(GOOGLE_MAPS_AUTH_MESSAGE);
+    const timer = window.setTimeout(() => fail("The embedded map took too long to load."), 15000);
+
+    function cleanup() {
+      window.clearTimeout(timer);
+      window.removeEventListener(GOOGLE_MAPS_AUTH_FAILURE, onAuthFailure);
+      delete window[callback];
+    }
+
+    function fail(message) {
+      cleanup();
+      script.remove();
+      reject(new Error(message));
+    }
+
+    window.addEventListener(GOOGLE_MAPS_AUTH_FAILURE, onAuthFailure, { once: true });
+    window[callback] = () => {
+      if (!window.google?.maps?.Map) return fail("Google Maps could not initialize.");
+      cleanup();
+      resolve();
+    };
+    script.src = `https://maps.googleapis.com/maps/api/js?${parameters}`;
     script.async = true;
-    script.defer = true;
-    script.onload = () => resolve();
-    script.onerror = () => reject(new Error("Failed to load Google Maps JavaScript API"));
+    script.onerror = () => fail("Could not load the embedded Google map.");
     document.head.appendChild(script);
+  }).catch((error) => {
+    googleMapsLoadingPromise = null;
+    throw error;
   });
 
   return googleMapsLoadingPromise;

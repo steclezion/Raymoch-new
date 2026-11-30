@@ -203,6 +203,7 @@ export default function Companies({ launchInvoker = "", selectionCompanies = nul
   );
 
   const [q, setQ] = useState("");
+  const [companyName, setCompanyName] = useState("");
   const [sector, setSector] = useState("");
   const [country, setCountry] = useState("");
   const [verified, setVerified] = useState(false);
@@ -277,6 +278,8 @@ export default function Companies({ launchInvoker = "", selectionCompanies = nul
     ).toLowerCase();
 
     if (qParam) setQ(qParam);
+    const nameParam = qs.get("company_name") || "";
+    setCompanyName(nameParam);
     setRegionId(regionIdParam);
     setCountryId(countryIdParam);
     setStateId(stateIdParam);
@@ -308,6 +311,7 @@ export default function Companies({ launchInvoker = "", selectionCompanies = nul
     // Keep the submitted search context when normalizing the browser URL.
     const cleanParams = new URLSearchParams();
     if (qParam) cleanParams.set("q", qParam);
+    if (nameParam) cleanParams.set("company_name", nameParam);
     if (sectorIdParam) cleanParams.set("sector_ids", sectorIdParam);
     if (regionIdParam) cleanParams.set("region_ids", regionIdParam);
     if (countryIdParam) cleanParams.set("country_ids", countryIdParam);
@@ -349,7 +353,7 @@ export default function Companies({ launchInvoker = "", selectionCompanies = nul
 
   const verificationStatus = verified ? "verified" : (unverifiedOnly || fromParam === "explore" ? "unverified" : "");
 
-  const isAllInputsEmpty = !q && !sector && !country && !regionId && !countryId && !stateId && !cityId && !sectorId && !industryId && !verified;
+  const isAllInputsEmpty = !companyName && !q && !sector && !country && !regionId && !countryId && !stateId && !cityId && !sectorId && !industryId && !verified;
 
   useEffect(() => {
     if (!urlReady) return;
@@ -365,6 +369,7 @@ export default function Companies({ launchInvoker = "", selectionCompanies = nul
           page,
           perPage: selectionMode ? 100 : undefined,
           q,
+          companyName,
           sector,
           country,
           regionId,
@@ -375,7 +380,7 @@ export default function Companies({ launchInvoker = "", selectionCompanies = nul
           industryId,
           verificationStatus,
         };
-        const js = selectionMode && Array.isArray(selectionCompanies) && !q
+        const js = selectionMode && Array.isArray(selectionCompanies) && !q && !companyName
           ? {
               data: {
                 data: selectionCompanies,
@@ -444,6 +449,7 @@ export default function Companies({ launchInvoker = "", selectionCompanies = nul
 
         setOrDelete("page", page > 1 ? page : "");
         setOrDelete("q", q);
+        setOrDelete("company_name", companyName);
 
         setOrDelete("sector_ids", sectorId);
         setOrDelete("region_ids", regionId);
@@ -473,7 +479,7 @@ export default function Companies({ launchInvoker = "", selectionCompanies = nul
     return () => {
       cancelled = true;
     };
-  }, [page, q, sector, country, regionId, countryId, stateId, cityId, sectorId, industryId, verificationStatus, fromParam, searchToken, invoker, selectionCompanies, urlReady]);
+  }, [page, q, companyName, sector, country, regionId, countryId, stateId, cityId, sectorId, industryId, verificationStatus, fromParam, searchToken, invoker, selectionCompanies, urlReady]);
 
   const visibleCompanies = useMemo(
     () => verificationStatus
@@ -665,7 +671,9 @@ export default function Companies({ launchInvoker = "", selectionCompanies = nul
             setPage(1);
           }}
           industry={industryId || "all"}
-          ignoreStoredSearch={invoker === "main-panel" || fromParam === "explore" || Boolean(searchToken)}
+          ignoreStoredSearch={invoker === "main-panel" || fromParam === "explore" || fromParam === "ai-business-search" || Boolean(searchToken)}
+          useDirectoryResults={fromParam === "ai-business-search"}
+          onClearFilters={() => setCompanyName("")}
           initiallyCollapsed={invoker === "main-panel"}
           initiallySelectionsCollapsed={invoker === "main-panel"}
           setIndustry={(value) => {
@@ -689,8 +697,10 @@ export default function Companies({ launchInvoker = "", selectionCompanies = nul
 
           <MainLoadPanel
           keyword={q}
-          onKeywordSearch={(keyword) => {
+          companyName={fromParam === "ai-business-search" || companyName ? companyName : undefined}
+          onKeywordSearch={(keyword, name) => {
             setQ(keyword);
+            if (name !== undefined) setCompanyName(name);
             setPage(1);
           }}
           loading={loading}

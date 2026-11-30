@@ -494,6 +494,14 @@
   max-width: 620px;
 }
 
+.rmx-keyword-search--with-name {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+}
+
+@media (max-width: 600px) {
+  .rmx-keyword-search--with-name { grid-template-columns: minmax(0, 1fr); }
+}
+
 @media (max-width: 420px) {
   .rmx-keyword-search { grid-template-columns: minmax(0, 1fr); }
 }

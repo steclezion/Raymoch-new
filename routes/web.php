@@ -357,9 +357,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/companies_selection_search', [CompanySelectionSearchController::class, 'index'])
         ->name('companies.selection.search');
     Route::post('/api/company-insight/{company}/selection', [CompanyInsightController::class, 'select'])
-        ->middleware('throttle:60,1');
+        ->middleware('throttle:60,1,company-insight-selection:');
     Route::post('/api/company-insight/{company}/question', [CompanyInsightController::class, 'question'])
-        ->middleware('throttle:10,1');
+        ->middleware('throttle:10,1,company-insight-question:');
+    Route::get('/api/company-insight/{company}/history', [CompanyInsightController::class, 'history'])
+        ->middleware('throttle:60,1,company-insight-history:');
     Route::view('/company', 'pages.company')->name('company.details');
     Route::view('/partner-programs', 'pages.services.partner-programs')->name('partner-programs'); // partner programs page
     Route::view('/price-how-to-pay', 'pages.price_how_to_pay')->name('price.how.to.pay');

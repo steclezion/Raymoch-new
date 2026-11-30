@@ -110,23 +110,24 @@ class AIBusinessSearchController extends Controller
         $payload = $request->validate([
             'all_regions' => ['required', 'boolean'],
             'region_name' => ['nullable', 'string', 'max:150'],
-            'regions' => ['sometimes', 'array'],
-            'regions.*.id' => ['nullable'],
+            'regions' => ['required', 'array', 'min:1', 'max:100'],
+            'regions.*.id' => ['required', 'integer', 'min:1'],
             'regions.*.name' => ['required_with:regions', 'string', 'max:150'],
             'country' => ['nullable', 'array'],
+            'country.id' => ['required_with:country', 'integer', 'min:1'],
             'country.name' => ['nullable', 'string', 'max:150'],
-            'states' => ['sometimes', 'array'],
-            'states.*.id' => ['nullable'],
+            'states' => ['sometimes', 'array', 'max:100'],
+            'states.*.id' => ['required', 'integer', 'min:1'],
             'states.*.name' => ['required_with:states', 'string', 'max:150'],
-            'cities' => ['sometimes', 'array'],
-            'cities.*.id' => ['nullable'],
+            'cities' => ['sometimes', 'array', 'max:100'],
+            'cities.*.id' => ['required', 'integer', 'min:1'],
             'cities.*.name' => ['required_with:cities', 'string', 'max:150'],
-            'sectors' => ['required', 'array', 'min:1'],
-            'sectors.*.id' => ['nullable'],
+            'sectors' => ['required', 'array', 'min:1', 'max:100'],
+            'sectors.*.id' => ['required', 'integer', 'min:1'],
             'sectors.*.name' => ['required', 'string', 'max:150'],
             'company_search' => ['required', 'array'],
-            'company_search.mode' => ['required', Rule::in(['all'])],
-            'company_search.list_all' => ['required', 'accepted'],
+            'company_search.mode' => ['required', Rule::in(['all', 'specific'])],
+            'company_search.company_name' => ['required_if:company_search.mode,specific', 'nullable', 'string', 'max:200'],
             'company_search.keyword' => ['nullable', 'string', 'max:200'],
         ]);
 
@@ -135,6 +136,18 @@ class AIBusinessSearchController extends Controller
                 'message' => 'A region is required unless all regions are selected.',
             ], 422);
         }
+
+        $filters = [
+            'country_id' => data_get($payload, 'country.id'),
+            'company_name' => data_get($payload, 'company_search.mode') === 'specific'
+                ? data_get($payload, 'company_search.company_name')
+                : null,
+            'q' => data_get($payload, 'company_search.keyword'),
+        ];
+        foreach (['regions' => 'region_ids', 'states' => 'state_ids', 'cities' => 'city_ids', 'sectors' => 'sector_ids'] as $selection => $parameter) {
+            $filters[$parameter] = implode(',', array_unique(array_column($payload[$selection] ?? [], 'id')));
+        }
+        $payload['directory_filters'] = array_filter($filters, fn ($value) => filled($value));
 
         $searchId = (string) Str::uuid();
         $facets = $this->facetDefinitions($payload);
@@ -164,6 +177,7 @@ class AIBusinessSearchController extends Controller
 
         Cache::put("raymoch-search:{$searchId}:meta", [
             'batch_id' => $batch->id,
+            'results_url' => route('companies', ['from' => 'ai-business-search', ...$payload['directory_filters']], false),
             'facets' => $facets,
             'created_at' => now()->toISOString(),
         ], now()->addMinutes(30));
@@ -201,18 +215,20 @@ class AIBusinessSearchController extends Controller
         }
 
         $results = Cache::get("raymoch-search:{$searchId}:results");
-        $complete = $batch->finished() && $results !== null;
+        $settled = $batch->finished() || $batch->pendingJobs === $batch->failedJobs;
+        $complete = $settled && $results !== null;
 
         return response()->json([
             'search_id' => $searchId,
             'status' => $batch->cancelled()
                 ? 'cancelled'
-                : ($complete ? 'completed' : ($batch->hasFailures() ? 'processing_with_failures' : 'processing')),
+                : ($complete ? 'completed' : ($settled ? 'failed' : 'processing')),
             'progress' => $batch->progress(),
             'pending_jobs' => $batch->pendingJobs,
             'failed_jobs' => $batch->failedJobs,
             'counts' => $counts,
             'companies' => $complete ? $results : null,
+            'results_url' => $complete ? ($meta['results_url'] ?? null) : null,
         ], $complete ? 200 : 202);
     }
 

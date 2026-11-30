@@ -2,11 +2,77 @@
 
 namespace App\Services;
 
+use App\Services\Search\CompanySearchEngineService;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
 final class CompanySearchQuery
 {
+    private const BUSINESS_SEARCH_VIEW = 'raymoch_business_search_view';
+
+    private const FILTER_COLUMNS = [
+        'sector_id' => 'sector_id',
+        'region_id' => 'region_id',
+        'country_id' => 'co_main_ref_id',
+        'state_id' => 'state_id',
+        'city_id' => 'city_id',
+        'industry_id' => 'industry_id',
+    ];
+
+    public static function directory(array $filters): Builder
+    {
+        $query = DB::table(self::BUSINESS_SEARCH_VIEW);
+
+        $collectionFilters = [
+            'region_ids' => 'region_id',
+            'country_ids' => 'co_main_ref_id',
+            'state_ids' => 'state_id',
+            'city_ids' => 'city_id',
+            'sector_ids' => 'sector_id',
+            'industry_ids' => 'industry_id',
+        ];
+
+        foreach ($collectionFilters as $parameter => $column) {
+            if (! filled($filters[$parameter] ?? null)) {
+                continue;
+            }
+
+            $ids = collect(explode(',', $filters[$parameter]))
+                ->map(fn ($id) => (int) $id)
+                ->unique()
+                ->values()
+                ->all();
+            $query->whereIn($column, $ids);
+        }
+
+        foreach (self::FILTER_COLUMNS as $parameter => $column) {
+            if (filled($filters[$parameter] ?? null) && ! filled($filters[str_replace('_id', '_ids', $parameter)] ?? null)) {
+                $query->where($column, $filters[$parameter]);
+            }
+        }
+
+        if (filled($filters['verification_status'] ?? null)) {
+            $status = strtolower(trim($filters['verification_status']));
+            $status = in_array($status, ['1', 'true', 'on'], true)
+                ? 'verified'
+                : $status;
+
+            $query->whereRaw('LOWER(TRIM(VerificationStatus)) = ?', [$status]);
+        }
+
+        CompanySearchEngineService::applyKeyword($query, trim($filters['q'] ?? ''));
+
+        if (filled($filters['company_name'] ?? null)) {
+            $term = '%' . addcslashes(trim($filters['company_name']), '%_') . '%';
+            $query->where(function (Builder $name) use ($term) {
+                $name->where('CompanyName', 'like', $term)
+                    ->orWhere('trading_name', 'like', $term);
+            });
+        }
+
+        return $query;
+    }
+
     public static function base(array $payload): Builder
     {
         $query = DB::table('raymoch_all_in_all_search');
@@ -19,6 +85,10 @@ final class CompanySearchQuery
 
     public static function results(array $payload): Builder
     {
+        if (isset($payload['directory_filters'])) {
+            return self::directory($payload['directory_filters']);
+        }
+
         $query = self::base($payload);
         self::applyCountry($query, $payload);
         self::applyStates($query, $payload);
@@ -31,6 +101,16 @@ final class CompanySearchQuery
 
     public static function facet(array $payload, string $type, string $name): Builder
     {
+        if (isset($payload['directory_filters'])) {
+            $query = self::results($payload);
+            return match ($type) {
+                'country' => $name === 'All countries' ? $query : $query->where('country_name', $name),
+                'state' => $name === 'All states' ? $query : $query->where('state_name', $name),
+                'city' => $name === 'All cities' ? $query : $query->where('city_name', $name),
+                'sector' => $query->where('sector_title', $name),
+            };
+        }
+
         $query = self::base($payload);
 
         if ($type === 'country') {

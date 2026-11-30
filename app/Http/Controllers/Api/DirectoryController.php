@@ -5,23 +5,13 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\CountryAfrican as Country;
 use App\Models\Sector;
-use App\Services\Search\CompanySearchEngineService;
+use App\Services\CompanySearchQuery;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 class DirectoryController extends Controller
 {
     private const BUSINESS_SEARCH_VIEW = 'raymoch_business_search_view';
-
-    private const FILTER_COLUMNS = [
-        'sector_id' => 'sector_id',
-        'region_id' => 'region_id',
-        'country_id' => 'co_main_ref_id',
-        'state_id' => 'state_id',
-        'city_id' => 'city_id',
-        'industry_id' => 'industry_id',
-    ];
 
     private const COMPANY_COLUMNS = [
         'id', 'CompanyName', 'sector_title', 'sector_id', 'industry_name', 'industry_id',
@@ -53,6 +43,7 @@ class DirectoryController extends Controller
         $filters = $request->validate([
             'page' => ['sometimes', 'integer', 'min:1'],
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
+            'company_name' => ['nullable', 'string', 'max:200'],
             'q' => ['nullable', 'string', 'max:255'],
             'sector_id' => ['nullable', 'integer', 'min:1'],
             'sector_ids' => ['nullable', 'string', 'max:1000', 'regex:/^\d+(,\d+)*$/'],
@@ -69,46 +60,7 @@ class DirectoryController extends Controller
             'verification_status' => ['nullable', 'string', 'max:100'],
         ]);
 
-        $query = DB::table(self::BUSINESS_SEARCH_VIEW);
-
-        $collectionFilters = [
-            'region_ids' => 'region_id',
-            'country_ids' => 'co_main_ref_id',
-            'state_ids' => 'state_id',
-            'city_ids' => 'city_id',
-            'sector_ids' => 'sector_id',
-            'industry_ids' => 'industry_id',
-        ];
-
-        foreach ($collectionFilters as $parameter => $column) {
-            if (! $request->filled($parameter)) {
-                continue;
-            }
-
-            $ids = collect(explode(',', $filters[$parameter]))
-                ->map(fn ($id) => (int) $id)
-                ->unique()
-                ->values()
-                ->all();
-            $query->whereIn($column, $ids);
-        }
-
-        foreach (self::FILTER_COLUMNS as $parameter => $column) {
-            if ($request->filled($parameter) && ! $request->filled(str_replace('_id', '_ids', $parameter))) {
-                $query->where($column, $filters[$parameter]);
-            }
-        }
-
-        if ($request->filled('verification_status')) {
-            $status = strtolower(trim($filters['verification_status']));
-            $status = in_array($status, ['1', 'true', 'on'], true)
-                ? 'verified'
-                : $status;
-
-            $query->whereRaw('LOWER(TRIM(VerificationStatus)) = ?', [$status]);
-        }
-
-        CompanySearchEngineService::applyKeyword($query, trim($filters['q'] ?? ''));
+        $query = CompanySearchQuery::directory($filters);
 
         $view = self::BUSINESS_SEARCH_VIEW;
         $companies = $query

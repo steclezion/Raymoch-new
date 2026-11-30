@@ -23,6 +23,26 @@ class CompanyInsightController extends Controller
         ]);
     }
 
+    public function history(Request $request, Company $company): JsonResponse
+    {
+        $validated = $request->validate(['before' => ['nullable', 'integer', 'min:1']]);
+        $query = DB::table('company_insight_history')
+            ->where('user_id', $request->user()->getAuthIdentifier())
+            ->where('company_id', $company->getKey());
+
+        if (isset($validated['before'])) {
+            $query->where('id', '<', $validated['before']);
+        }
+
+        $rows = $query->orderByDesc('id')->limit(21)->get(['id', 'question', 'answer', 'created_at']);
+        $page = $rows->take(20);
+
+        return response()->json([
+            'history' => $page->reverse()->values(),
+            'next_before' => $rows->count() > 20 ? $page->last()->id : null,
+        ])->header('Cache-Control', 'private, no-store');
+    }
+
     public function question(Request $request, Company $company): JsonResponse
     {
         $id = (string) $company->getKey();
@@ -59,11 +79,7 @@ class CompanyInsightController extends Controller
             )));
         }
         if (! $selected) {
-            return response()->json([
-                'question' => $question,
-                'answer' => config('company_insight_prompt.no_match'),
-                'sources' => [],
-            ]);
+            return $this->recordAnswer($request, $company, $question, config('company_insight_prompt.no_match'), []);
         }
 
         $sections = [];
@@ -102,10 +118,28 @@ class CompanyInsightController extends Controller
             $sections[] = config('company_insight_prompt.market_limit');
         }
 
-        return response()->json([
+        $answer = $sections ? implode("\n\n", $sections) : 'The matching records did not contain usable information.';
+
+        return $this->recordAnswer($request, $company, $question, $answer, $references);
+    }
+
+    private function recordAnswer(Request $request, Company $company, string $question, string $answer, array $sources): JsonResponse
+    {
+        $createdAt = now();
+        $id = DB::table('company_insight_history')->insertGetId([
+            'user_id' => $request->user()->getAuthIdentifier(),
+            'company_id' => $company->getKey(),
             'question' => $question,
-            'answer' => $sections ? implode("\n\n", $sections) : 'The matching records did not contain usable information.',
-            'sources' => $references,
+            'answer' => $answer,
+            'created_at' => $createdAt,
+        ]);
+
+        return response()->json([
+            'id' => $id,
+            'question' => $question,
+            'answer' => $answer,
+            'sources' => $sources,
+            'created_at' => $createdAt->toIso8601String(),
         ]);
     }
 

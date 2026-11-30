@@ -13,6 +13,7 @@
 // ------------------------------------------------------------------
 import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import { companyVerificationBadge } from "./companyVerificationBadge.js";
+import { ArrowUp, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { DataGrid } from "@mui/x-data-grid";
 import {
   Box,
@@ -86,6 +87,7 @@ import {
   fetchJSON,
   loadGoogleMapsScript,
   GOOGLE_MAPS_KEY,
+  GOOGLE_MAPS_AUTH_FAILURE,
   getSessionId,
 } from "../../utils/api.js";
 
@@ -99,11 +101,37 @@ async function postCompanyInsight(companyId, action, data, signal) {
     body: JSON.stringify(data),
     signal,
   });
+  if (response.status === 429) {
+    const retryAfter = Number(response.headers.get("Retry-After"));
+    if (action === "question") {
+      const delay = retryAfter > 0 ? `${retryAfter} ${retryAfter === 1 ? "second" : "seconds"}` : "a moment";
+      throw new Error(`AI Insight is temporarily rate-limited. Try again in ${delay}. Your question is still in the input.`);
+    }
+    throw new Error("AI Insight is temporarily rate-limited. Wait a moment and try again.");
+  }
   const result = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(result.message || "Company Insight is temporarily unavailable.");
   return result;
 }
 
+
+async function fetchCompanyInsightHistory(companyId, before, signal) {
+  const query = before ? `?before=${encodeURIComponent(before)}` : "";
+  const response = await fetch(`/api/company-insight/${encodeURIComponent(companyId)}/history${query}`, {
+    credentials: "same-origin",
+    headers: { Accept: "application/json" },
+    signal,
+  });
+  if (!response.ok) throw new Error("Could not load previous questions.");
+  return response.json();
+}
+
+function insightMessages(rows) {
+  return rows.flatMap((row) => [
+    { id: `${row.id}-question`, from: "user", text: row.question },
+    { id: `${row.id}-answer`, from: "bot", text: row.answer },
+  ]);
+}
 
 const REACTIONS = {
   marked: { label: "Mark information", icon: CheckCircleOutlineIcon, bg: "#f4e8d6", ink: "#5b3825" },
@@ -167,25 +195,25 @@ function LocationMap({ data, company }) {
   const [loadError, setLoadError] = useState("");
   const nearby = data?.nearby || [];
 
-  if (!data || !data.location) {
-    return (
-      <Typography variant="body2" color="text.secondary">
-        No location has been added for this company yet.
-      </Typography>
-    );
-  }
-
-  if (!GOOGLE_MAPS_KEY) {
-    return (
-      <Alert severity="warning" icon={<TriangleAlert size={20} />} sx={{ mt: 1.5 }}>
-        Google Maps API key is missing. Please set
-        <code style={{ margin: "0 4px" }}>VITE_GOOGLE_MAPS_KEY</code> in your
-        <strong>.env</strong> and restart Vite.
-      </Alert>
-    );
-  }
+  const location = data?.location;
+  const lat = location?.latitude;
+  const lng = location?.longitude;
+  const hasCoordinates = lat != null && lng != null && String(lat).trim() !== "" && String(lng).trim() !== ""
+    && Number.isFinite(Number(lat)) && Number.isFinite(Number(lng))
+    && Math.abs(Number(lat)) <= 90 && Math.abs(Number(lng)) <= 180;
+  const hasKey = Boolean(GOOGLE_MAPS_KEY?.trim());
 
   useEffect(() => {
+    if (!hasCoordinates || !hasKey) return;
+    let cancelled = false;
+    let authFailed = false;
+    function onAuthFailure() {
+      authFailed = true;
+      mapRef.current = null;
+      setLoadError("Google Maps could not authorize the embedded map.");
+      setLoadingMap(false);
+    }
+    window.addEventListener(GOOGLE_MAPS_AUTH_FAILURE, onAuthFailure);
     let markers = [];
     let polylines = [];
 
@@ -195,6 +223,7 @@ function LocationMap({ data, company }) {
         setLoadError("");
 
         await loadGoogleMapsScript();
+        if (cancelled || authFailed || !containerRef.current) return;
 
         const center = {
           lat: Number(data.location.latitude),
@@ -215,6 +244,7 @@ function LocationMap({ data, company }) {
           streetViewControl: false,
         });
 
+        if (authFailed) return;
         mapRef.current = map;
 
         const mainTitle = company?.name || company?.CompanyName || "Company location";
@@ -250,7 +280,8 @@ markers.push(mainMarker);
 
         setLoadingMap(false);
       } catch (err) {
-        console.error("Map load error", err);
+        if (cancelled || authFailed) return;
+        console.error("Map load error", err.message);
         setLoadError(err.message || "Failed to load Google Maps.");
         setLoadingMap(false);
       }
@@ -259,13 +290,36 @@ markers.push(mainMarker);
     initMap();
 
     return () => {
+      cancelled = true;
+      window.removeEventListener(GOOGLE_MAPS_AUTH_FAILURE, onAuthFailure);
+      mapRef.current = null;
       markers.forEach((m) => {
         if (m.setMap) m.setMap(null);
         if (m.map) m.map = null;
       });
       polylines.forEach((p) => p.setMap && p.setMap(null));
     };
-  }, [data, company?.id, nearby.length]);
+  }, [data, company?.id, nearby.length, hasCoordinates, hasKey]);
+
+  if (!hasCoordinates) {
+    return <Typography variant="body2" color="text.secondary">No location has been added for this company yet.</Typography>;
+  }
+
+  if (!hasKey || loadError) {
+    const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${lat},${lng}`)}`;
+    return (
+      <Stack spacing={1.5} alignItems="flex-start">
+        <Alert severity="warning" icon={<TriangleAlert size={20} />}>
+          {loadError || "The embedded map is not configured."}
+        </Alert>
+        <Typography variant="body2">{location.address || location.label || company?.name || "Company location"}</Typography>
+        <Button component="a" href={mapUrl} target="_blank" rel="noopener noreferrer"
+          variant="outlined" startIcon={<LocationOnIcon size={17} />}>
+          Open in Google Maps
+        </Button>
+      </Stack>
+    );
+  }
 
   const handleZoomIn = () => {
     const map = mapRef.current;
@@ -335,12 +389,6 @@ markers.push(mainMarker);
             <Typography variant="caption">Loading map…</Typography>
           </Box>
         </Box>
-      )}
-
-      {loadError && (
-        <Alert severity="error" icon={<CircleAlert size={20} />} sx={{ mt: 1.5 }}>
-          {loadError}
-        </Alert>
       )}
 
       {/* Map controls */}
@@ -487,15 +535,29 @@ export default function CompanyDetailDialog({ open, onClose, company }) {
   const [aiInput, setAiInput] = useState("");
   const aiInputRef = useRef(null);
   const aiMessagesRef = useRef(null);
+  const aiHistoryRequest = useRef(null);
+  const aiHistoryLoaded = useRef(false);
+  const aiScrollBeforePrepend = useRef(null);
+  const [aiHistoryCursor, setAiHistoryCursor] = useState(null);
+  const [aiHistoryLoading, setAiHistoryLoading] = useState(false);
+  const [aiHistoryError, setAiHistoryError] = useState("");
+  const [aiHistoryOpen, setAiHistoryOpen] = useState(() => !isMobile);
+  const aiHistoryPanelId = `${tabsId}-ai-history`;
+  const aiMessageId = (id) => `${tabsId}-ai-message-${id}`;
 
   useEffect(() => {
     if (!aiMessages.length) return;
     const frame = requestAnimationFrame(() => {
       const conversation = aiMessagesRef.current;
-      if (conversation) conversation.scrollTop = conversation.scrollHeight;
+      if (!conversation) return;
+      const previous = aiScrollBeforePrepend.current;
+      conversation.scrollTop = previous
+        ? previous.top + Math.max(0, conversation.scrollHeight - previous.height)
+        : conversation.scrollHeight;
+      aiScrollBeforePrepend.current = null;
     });
     return () => cancelAnimationFrame(frame);
-  }, [aiMessages]);
+  }, [aiMessages, activeTab]);
   const [aiComposerOptions, setAiComposerOptions] = useState({ starters: [], corrections: {} });
   const correctedAiInput = aiInput.replace(/\p{L}+/gu, (word) => {
     const key = word.toLowerCase();
@@ -526,8 +588,18 @@ export default function CompanyDetailDialog({ open, onClose, company }) {
       aiRequestRef.current?.abort();
       aiRequestRef.current = null;
       aiSelectionRef.current = null;
+      aiHistoryLoaded.current = false;
     };
   }, [open, company?.id]);
+
+  useEffect(() => {
+    if (!open || activeTab !== "ai-insight" || company?.id == null) return;
+    if (!aiHistoryLoaded.current) loadAiHistory();
+    return () => {
+      aiHistoryRequest.current?.abort();
+      aiHistoryRequest.current = null;
+    };
+  }, [open, activeTab, company?.id]);
 
   // DOCUMENTS: search + inline PDF state
   const [docSearch, setDocSearch] = useState("");
@@ -565,6 +637,10 @@ export default function CompanyDetailDialog({ open, onClose, company }) {
     setSelectedFinancialIndex(null);
     setGalleryIndex(0);
     setAiMessages([]);
+    setAiHistoryCursor(null);
+    setAiHistoryLoading(false);
+    setAiHistoryError("");
+    aiScrollBeforePrepend.current = null;
     setAiComposerOptions({ starters: [], corrections: {} });
     setAiInput("");
     setAiPending(false);
@@ -814,9 +890,49 @@ export default function CompanyDetailDialog({ open, onClose, company }) {
     ];
   }, [selectedFinancialRow]);
 
+  async function loadAiHistory(before = null) {
+    if (aiHistoryRequest.current || company?.id == null) return;
+    const controller = new AbortController();
+    aiHistoryRequest.current = controller;
+    setAiHistoryLoading(true);
+    setAiHistoryError("");
+    try {
+      const page = await fetchCompanyInsightHistory(company.id, before, controller.signal);
+      if (controller.signal.aborted) return;
+      const conversation = aiMessagesRef.current;
+      if (before && conversation) {
+        aiScrollBeforePrepend.current = { top: conversation.scrollTop, height: conversation.scrollHeight };
+      }
+      const messages = insightMessages(page.history ?? []);
+      setAiMessages((previous) => {
+        const loaded = new Set(messages.map(({ id }) => id));
+        return [...messages, ...previous.filter(({ id }) => !loaded.has(id))];
+      });
+      setAiHistoryCursor(page.next_before ?? null);
+      aiHistoryLoaded.current = true;
+    } catch (error) {
+      if (!controller.signal.aborted) setAiHistoryError(error.message);
+    } finally {
+      if (aiHistoryRequest.current === controller) {
+        aiHistoryRequest.current = null;
+        setAiHistoryLoading(false);
+      }
+    }
+  }
+
+  function jumpToAiAnswer(questionId) {
+    const conversation = aiMessagesRef.current;
+    const answer = document.getElementById(aiMessageId(questionId.replace(/-question$/, "-answer")));
+    if (!conversation || !answer) return;
+
+    if (isMobile) setAiHistoryOpen(false);
+    answer.focus({ preventScroll: true });
+    conversation.scrollTop += answer.getBoundingClientRect().top - conversation.getBoundingClientRect().top - 12;
+  }
+
   const handleSendAiMessage = async () => {
     const question = aiInput.trim();
-    if (!question || company?.id == null || aiRequestRef.current) return;
+    if (!question || company?.id == null || aiRequestRef.current || aiHistoryRequest.current) return;
     const controller = new AbortController();
     aiRequestRef.current = controller;
     setAiError("");
@@ -829,11 +945,8 @@ export default function CompanyDetailDialog({ open, onClose, company }) {
       }
       const result = await postCompanyInsight(company.id, "question", { question }, controller.signal);
       if (controller.signal.aborted) return;
-      setAiMessages((previous) => [
-        ...previous,
-        { id: previous.length, from: "user", text: result.question || question },
-        { id: previous.length + 1, from: "bot", text: result.answer },
-      ]);
+      const turn = { ...result, id: result.id ?? `temporary-${Date.now()}`, question: result.question || question };
+      setAiMessages((previous) => [...previous, ...insightMessages([turn])]);
       setAiInput("");
     } catch (error) {
       if (!controller.signal.aborted) setAiError(error.message);
@@ -1201,7 +1314,7 @@ export default function CompanyDetailDialog({ open, onClose, company }) {
           {/* Tab content (scrollable area) */}
           <Box
             sx={{
-              p: activeTab === "ai-insight" ? { xs: 1, sm: 2 } : { xs: 1.5, sm: 3 },
+              p: { xs: 1.5, sm: 3 },
               bgcolor: "#f7f2ea",
               flex: "1 1 0",
               minHeight: 0,
@@ -2450,20 +2563,63 @@ export default function CompanyDetailDialog({ open, onClose, company }) {
                             unmountOnExit
                         >
                             <Box {...panelProps("ai-insight")} className="ai-chat-panel">
-                                <Typography
-                                    variant="subtitle1"
-                                    sx={{ mb: 0.5, flexShrink: 0 }}
-                                >
-                                    AI Insight
-                                </Typography>
+                                <aside id={aiHistoryPanelId} className="ai-chat-sidebar" aria-label="Question history" hidden={!aiHistoryOpen}>
+                                    <h2>Question history</h2>
+                                    <ul className="ai-chat-history-list">
+                                        {aiMessages.filter((message) => message.from === "user").slice().reverse().map((message) => (
+                                            <li key={message.id}>
+                                                <button type="button" onClick={() => jumpToAiAnswer(message.id)} title={message.text}>
+                                                    <span>{message.text}</span>
+                                                </button>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                    {aiHistoryLoading && <p role="status">Loading questions…</p>}
+                                    {!aiHistoryLoading && !aiHistoryError && !aiMessages.length && <p>No saved questions for this company yet.</p>}
+                                    {aiHistoryError && (
+                                        <div>
+                                            <p role="alert">{aiHistoryError}</p>
+                                            <Button size="small" onClick={() => loadAiHistory(aiHistoryCursor)}>Retry</Button>
+                                        </div>
+                                    )}
+                                    {!!aiHistoryCursor && (
+                                        <Button className="ai-chat-history-button" disabled={aiHistoryLoading}
+                                            onClick={() => loadAiHistory(aiHistoryCursor)}>
+                                            Load older questions
+                                        </Button>
+                                    )}
+                                </aside>
                                 <Box className="ai-chat">
+                                    <header className="ai-chat-toolbar">
+                                        <Tooltip title={aiHistoryOpen ? "Hide question history" : "Show question history"} describeChild>
+                                            <IconButton size="small" onClick={() => setAiHistoryOpen((open) => !open)}
+                                                aria-label="Question history" aria-controls={aiHistoryPanelId} aria-expanded={aiHistoryOpen}>
+                                                {aiHistoryOpen ? <PanelLeftClose size={19} aria-hidden="true" /> : <PanelLeftOpen size={19} aria-hidden="true" />}
+                                            </IconButton>
+                                        </Tooltip>
+                                        <Typography component="h2" variant="subtitle2">AI Insight</Typography>
+                                    </header>
                                     <Box ref={aiMessagesRef} className="ai-chat-messages" role="log" aria-label="AI Insight answers" tabIndex={0}>
+                                        {!aiHistoryOpen && aiHistoryError && (
+                                            <Alert severity="error" icon={<CircleAlert size={18} />}
+                                                action={<Button color="inherit" size="small" onClick={() => loadAiHistory(aiHistoryCursor)}>Retry</Button>}>
+                                                {aiHistoryError}
+                                            </Alert>
+                                        )}
                                         {!aiMessages.length && (
-                                            <Typography variant="body2">Try asking for the most recent financial results or a summary of the leadership team.</Typography>
+                                            <Box className="ai-chat-empty">
+                                                <Sparkles size={28} aria-hidden="true" />
+                                                <Typography component="h2" variant="h6">Ask about {company?.name || "this company"}</Typography>
+                                                <Typography variant="body2">
+                                                    {aiHistoryLoading ? "Loading your previous questions…" : "Ask about ownership, financial results, the leadership team, or verification."}
+                                                </Typography>
+                                            </Box>
                                         )}
                                         {aiMessages.map((m) => (
                                             <Box
                                                 key={m.id}
+                                                id={aiMessageId(m.id)}
+                                                tabIndex={m.from === "bot" ? -1 : undefined}
                                                 className={`ai-chat-bubble ${
                                                     m.from === "user"
                                                         ? "ai-chat-bubble-user"
@@ -2473,6 +2629,16 @@ export default function CompanyDetailDialog({ open, onClose, company }) {
                                                 <Typography variant="body2" sx={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
                                                     {m.text}
                                                 </Typography>
+                                                {m.from === "user" && (
+                                                    <button type="button" className="ai-chat-reuse"
+                                                        disabled={aiPending}
+                                                        onClick={() => {
+                                                            setAiInput(m.text);
+                                                            aiInputRef.current?.focus({ preventScroll: true });
+                                                        }}>
+                                                        Reuse question
+                                                    </button>
+                                                )}
                                             </Box>
                                         ))}
                                     </Box>
@@ -2513,10 +2679,10 @@ export default function CompanyDetailDialog({ open, onClose, company }) {
                                             <IconButton
                                                 className="ai-chat-send"
                                                 onClick={handleSendAiMessage}
-                                                disabled={aiPending || !aiInput.trim()}
+                                                disabled={aiPending || aiHistoryLoading || !aiInput.trim()}
                                                 aria-label="Send company question"
                                             >
-                                                <SendIcon size={18} />
+                                                <ArrowUp size={19} aria-hidden="true" />
                                             </IconButton>
                                         </Box>
                                     </Box>

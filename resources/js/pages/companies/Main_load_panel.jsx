@@ -70,6 +70,7 @@ function CompanyCard({ company, onOpen }) {
 
 export default function MainLoadPanel({
   keyword = "",
+  companyName,
   onKeywordSearch,
   loading,
   progress,
@@ -91,6 +92,8 @@ export default function MainLoadPanel({
 }) {
   const [keywordInput, setKeywordInput] = useState(keyword);
   useEffect(() => setKeywordInput(keyword), [keyword]);
+  const [nameInput, setNameInput] = useState(companyName ?? "");
+  useEffect(() => setNameInput(companyName ?? ""), [companyName]);
 
   return (
     <>
@@ -114,13 +117,26 @@ export default function MainLoadPanel({
       </section>
 
       {onKeywordSearch && (
-        <Box component="form" role="search" aria-label="Search company profiles" className="rmx-keyword-search"
+        <Box component="form" role="search" aria-label="Search company profiles" className={`rmx-keyword-search ${companyName !== undefined ? "rmx-keyword-search--with-name" : ""}`}
           onSubmit={(event) => {
             event.preventDefault();
             const query = keywordInput.trim();
             setKeywordInput(query);
-            onKeywordSearch(query);
+            const name = companyName === undefined ? undefined : nameInput.trim();
+            if (name !== undefined) setNameInput(name);
+            onKeywordSearch(query, name);
           }}>
+          {companyName !== undefined && (
+            <TextField
+              fullWidth
+              size="small"
+              type="search"
+              label="Company name"
+              value={nameInput}
+              onChange={(event) => setNameInput(event.target.value)}
+              slotProps={{ htmlInput: { maxLength: 200 } }}
+            />
+          )}
           <TextField
             fullWidth
             size="small"

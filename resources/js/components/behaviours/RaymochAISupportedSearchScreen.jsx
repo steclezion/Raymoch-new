@@ -165,6 +165,9 @@ export default function RaymochAISupportedSearchScreen({
           setStatus("success");
           return;
         }
+        if (current.body?.status === "failed") {
+          throw new Error("Raymoch could not build the company results. Please try again.");
+        }
         if (current.body?.status === "cancelled") {
           throw new Error("The queued search was cancelled.");
         }
@@ -225,7 +228,10 @@ export default function RaymochAISupportedSearchScreen({
           <button
             className="ray-ai-supported-search__action"
             type="button"
-            onClick={() => onComplete?.({ request: payload, response, companies: response?.companies ?? null })}
+            onClick={() => {
+              if (response?.results_url) window.location.assign(response.results_url);
+              else onComplete?.({ request: payload, response, companies: response?.companies ?? null });
+            }}
           >
             <CheckCircle2 size={19} /> View {count.toLocaleString()} matching {count === 1 ? "company" : "companies"}
           </button>

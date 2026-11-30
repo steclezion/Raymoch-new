@@ -223,6 +223,7 @@ export default function TopSearchForm({
   industry,
   setIndustry,
   ignoreStoredSearch = false,
+  useDirectoryResults = false,
   initiallyCollapsed = false,
   initiallySelectionsCollapsed = false,
 
@@ -346,8 +347,7 @@ export default function TopSearchForm({
     return [
       { value: "all", label: "All" },
       ...(countries ?? []).map((item) => ({
-        value: String(item.id ?? item.country_id ?? item.countries_all_id),
-        statesCountryId: String(item.countries_all_id ?? item.id ?? item.country_id),
+        value: String(item.countries_all_id ?? item.id ?? item.country_id),
         label: item.country_name ?? item.name,
       })),
     ];
@@ -747,7 +747,7 @@ export default function TopSearchForm({
     };
 
     safeSetPage(1);
-    await queuedSearch.start(payload);
+    if (!useDirectoryResults) await queuedSearch.start(payload);
   };
 
   return (

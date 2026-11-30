@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
+  Check,
   ChevronLeft,
   ChevronRight,
   LoaderCircle,
@@ -422,15 +423,6 @@ export default function AIBusinessSearchModal({
       company_keyword: normalizedKeyword || null,
     };
 
-    // The current controller endpoint implements the list-all workflow.
-    // Keep the specific-company payload available for its dedicated endpoint.
-    if (companySearchMode !== "all") {
-      onComplete?.({ request: payload, response: null, companies: null });
-      return;
-    }
-
-    // First show the focused Raymoch-only splash. The API-backed search
-    // screen is mounted only after the splash completes.
     setSearchSplashPayload(payload);
   };
 
@@ -530,7 +522,10 @@ export default function AIBusinessSearchModal({
               <button type="button" className="ray-ai-search__back ray-navigation-tooltip-host" onClick={goBack}><ArrowLeft size={16} /> {isStates ? "Countries" : "Back"}<NavigationTooltip>{isStates ? "Return to countries" : "Return to the previous step"}</NavigationTooltip></button>
               {isStates && (
                 <label className="ray-ai-search__select-all">
-                  <input type="checkbox" checked={visible.length > 0 && visible.every(({ id }) => selectedStates.some((state) => state.id === id))} onChange={(event) => selectAllStates(event.target.checked)} />
+                  <span className="ray-ai-search__checkbox">
+                    <input type="checkbox" checked={selectedAllStates} disabled={loading} onChange={(event) => selectAllStates(event.target.checked)} />
+                    <Check size={14} aria-hidden="true" />
+                  </span>
                   <span>Select All states</span>
                 </label>
               )}
@@ -572,8 +567,8 @@ export default function AIBusinessSearchModal({
               </div>
               {companySearchMode && (
                 <div className="ray-ai-search__company-fields">
-                  {companySearchMode === "specific" && <label><span>Company name *</span><input type="text" value={companyName} onChange={(event) => { setCompanyName(event.target.value); setError(""); }} placeholder="Example: Acme Technologies" autoComplete="organization" /></label>}
-                  <label><span>Company information keyword <small>(optional)</small></span><input type="search" value={companyKeyword} onChange={(event) => setCompanyKeyword(event.target.value)} placeholder="Example: funding, revenue, employees, products" /></label>
+                  {companySearchMode === "specific" && <label><span>Company name *</span><input type="text" maxLength={200} value={companyName} onChange={(event) => { setCompanyName(event.target.value); setError(""); }} placeholder="Example: Acme Technologies" autoComplete="organization" /></label>}
+                  <label><span>Company information keyword <small>(optional)</small></span><input type="search" maxLength={200} value={companyKeyword} onChange={(event) => setCompanyKeyword(event.target.value)} placeholder="Example: funding, revenue, employees, products" /></label>
                 </div>
               )}
               {error && <div className="ray-ai-search__error" role="alert">{error}</div>}
@@ -584,11 +579,14 @@ export default function AIBusinessSearchModal({
               <p className="ray-ai-search__prompt">{prompt}</p>
               {step === "regions" && !loading && !error && regions.length > 0 && (
                 <label className="ray-ai-search__select-all ray-ai-search__select-all--regions">
-                  <input
-                    type="checkbox"
-                    checked={selectedAllRegions}
-                    onChange={(event) => selectAllRegions(event.target.checked)}
-                  />
+                  <span className="ray-ai-search__checkbox">
+                    <input
+                      type="checkbox"
+                      checked={selectedAllRegions}
+                      onChange={(event) => selectAllRegions(event.target.checked)}
+                    />
+                    <Check size={14} aria-hidden="true" />
+                  </span>
                   <span>Select all regions and continue to sectors</span>
                 </label>
               )}
