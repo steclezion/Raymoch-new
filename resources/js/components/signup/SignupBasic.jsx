@@ -21,7 +21,7 @@ export default function SignupBasic({ routes }) {
         password: "",
         confirm_password: "",
         phone: "",
-        company_name: "",
+        company_name: "N/A",
         consent: false,
     });
 

@@ -41,11 +41,6 @@ import "../styles/headerFooter.css";
  * =============================================================================
  */
 
-// TODO: Set this to your VERIFIED account-registration route before deployment.
-// Until then, the sign-up buttons take users to the account-type overview below.
-const ACCOUNT_REGISTRATION_PATH = null;
-const ACCOUNT_CTA_HREF = ACCOUNT_REGISTRATION_PATH || "#account-types";
-
 /* =============================================================================
    01) BRAND CONTROLLER
    -----------------------------------------------------------------------------
@@ -254,7 +249,8 @@ const SECTION_CONTROLLERS = {
 /* =============================================================================
    06) PAGE COMPOSITION + DATA
    ============================================================================= */
-export default function Entire() {
+export default function Entire({ routes = {} }) {
+  const signupHref = routes.signup ?? "/signup";
   const signals = useMemo(
     () => [
       { tag: "Incentive", text: "Kenya: VAT relief on solar mini-grid components announced.", href: "/signals/kenya-vat-solar" },
@@ -292,13 +288,13 @@ export default function Entire() {
   return (
     <ResponsiveController>
       <div className="landing-v2-content" style={S.page}>
-        <Header />
+        <Header routes={routes} />
         <main>
         
-        <Hero S={S} />
+        <Hero S={S} signupHref={signupHref} />
         <WhoWeAre S={S} />
-        <MosaicSpotlight S={S} />
-        <WhatWeDo S={S} />
+        <MosaicSpotlight S={S} signupHref={signupHref} />
+        <WhatWeDo S={S} routes={routes} />
         
         <PlatformValue S={S} />
         
@@ -314,7 +310,7 @@ export default function Entire() {
         
         </main>
         <RaymochInformationSupporter />
-        <Footer />
+        <Footer routes={routes} />
       </div>
     </ResponsiveController>
   );
@@ -325,7 +321,7 @@ export default function Entire() {
    -----------------------------------------------------------------------------
    KEEP THIS CLOSE TO CURRENT HERO ROLE.
    ============================================================================= */
-function Hero({ S }) {
+function Hero({ S, signupHref }) {
   return (
     <section style={S.hero} aria-labelledby="raymoch-hero-title">
       <div style={S.heroGridFade} aria-hidden="true" />
@@ -341,7 +337,7 @@ function Hero({ S }) {
             Discover businesses, showcase ventures, and connect with investors across African markets.
           </p>
           <div style={S.ctaRow}>
-            <a href={ACCOUNT_CTA_HREF} style={{ ...S.btnBase, ...S.btnPrimary }}>
+            <a href={signupHref} style={{ ...S.btnBase, ...S.btnPrimary }}>
               Create an account <span style={S.heroButtonArrow} aria-hidden="true">↗</span>
             </a>
             {/* <a href="#explore-raymoch" style={{ ...S.btnBase, ...S.btnGhostLight }}>
@@ -443,7 +439,7 @@ function WhoWeAre({ S }) {
    - provide cross-sectional summary of platform purpose
    - use selective color to show priority
    ============================================================================= */
-function WhatWeDo({ S }) {
+function WhatWeDo({ S, routes }) {
   return (
     <section style={S.sectionSurfaceTight} id="explore-raymoch">
       <div style={S.wrap}>
@@ -453,17 +449,17 @@ function WhatWeDo({ S }) {
           {/* <p style={S.p}>Four complementary tools, one connected platform.</p> */}
         </div>
         <div style={S.featureBand}>
-          <a href="/verification" style={{ ...S.featureBlock, ...S.featureBlockDeep }}>
+          <a href={routes.verification ?? "/explore/verification"} style={{ ...S.featureBlock, ...S.featureBlockDeep }}>
             <div><div style={S.featureTitle}>Trust scoring</div>
               <div style={S.featureText}>Evidence-based business scoring with trust tiers and verification badges.</div>
             </div>
           </a>
-          <a href="/matching" style={{ ...S.featureBlock, ...S.featureBlockClay }}>
+          <a href={routes.services ?? "/services"} style={{ ...S.featureBlock, ...S.featureBlockClay }}>
             <div><div style={S.featureTitle}>Investor matching</div>
               <div style={S.featureText}>Compatibility-based discovery between investors, businesses, and founders.</div>
             </div>
           </a>
-          <a href="/insights" style={{ ...S.featureBlock, ...S.featureBlockGold }}>
+          <a href={routes.insights ?? "/insights"} style={{ ...S.featureBlock, ...S.featureBlockGold }}>
             <div><div style={S.featureTitleDark}>Market intelligence</div>
               <div style={S.featureTextDark}>Research and signals across markets, sectors, policy, and capital.</div>
             </div>
@@ -475,7 +471,7 @@ function WhatWeDo({ S }) {
           </div>
         </div>
         <div style={S.overviewButtonRow}>
-          <a href="/overview" style={S.overviewButton}>Explore the platform overview ↗</a>
+          <a href={routes.overview ?? "/overview"} style={S.overviewButton}>Explore the platform overview ↗</a>
         </div>
       </div>
     </section>
@@ -719,7 +715,7 @@ function MarketIntelCarousel({ S, intel }) {
    - create a richer editorial / product mosaic
    - keep the landing page visually structured and premium
    ============================================================================= */
-function MosaicSpotlight({ S }) {
+function MosaicSpotlight({ S, signupHref }) {
   const accountCards = [
     { number: "", type: "BUSINESS", icon: "business", title: "Build your presence.", text: "Establish credibility, visibility, and new commercial possibilities.", span: 2,
       background: "#B97C65", foreground: "#FFFFFF", secondary: "#FFF0E6" },
@@ -777,7 +773,7 @@ function MosaicSpotlight({ S }) {
         </div>
         <div style={S.accountActionRow}>
           <span style={S.accountActionText}>Find your place in the Raymoch ecosystem.</span>
-          <a href={ACCOUNT_CTA_HREF} style={S.accountSignupButton}>Create an account <span aria-hidden="true">↗</span></a>
+          <a href={signupHref} style={S.accountSignupButton}>Create an account <span aria-hidden="true">↗</span></a>
         </div>
       </div>
     </section>
@@ -892,7 +888,7 @@ function HowItWorks({ S }) {
    - final CTA support copy
    - bottom action buttons
    ============================================================================= */
-function CTADeep({ S }) {
+function CTADeep({ S, signupHref = "/signup" }) {
   return (
     <section style={S.ctaBand}>
       <div style={S.wrap}>
@@ -902,7 +898,7 @@ function CTADeep({ S }) {
             <div style={S.ctaText}>Join as a business, founder, investor, or individual. Choose the path that fits your goals.</div>
           </div>
           <div style={S.buttonGroup}>
-            <a href={ACCOUNT_CTA_HREF} style={{ ...S.btnBase, ...S.btnPrimary }}>Create an account</a>
+            <a href={signupHref} style={{ ...S.btnBase, ...S.btnPrimary }}>Create an account</a>
             <a href="#account-types" style={{ ...S.btnBase, ...S.btnGhostDark }}>Explore account types</a>
           </div>
         </div>

@@ -273,7 +273,7 @@ mountPage(
   () => import("./components/signup/SignupInvestorAccount.jsx"),
   { props: routeProps }
 );
-mountPage("entire-root", () => import("./pages/Entire.jsx"));
+mountPage("entire-root", () => import("./pages/Entire.jsx"), { props: routeProps });
 mountPage("home-root", () => import("./pages/Home.jsx"));
 mountPage("dashboard-root", () => import("./pages/Dashboard.jsx"));
 mountPage("services-root", () => import("./pages/Matching.jsx"));

@@ -11,6 +11,25 @@ use RuntimeException;
 
 class CompanySearchEngineService
 {
+    private const SEARCH_COLUMNS = [
+        'CompanyName',
+        'trading_name',
+        'sector_title',
+        'sector_description',
+        'industry_name',
+        'state_name',
+        'country_name',
+        'region_name',
+        'city_name',
+        'account_type_name',
+        'legal_structure_name',
+        'business_model',
+        'products_or_services',
+        'business_description',
+        'location_name',
+        'website',
+    ];
+
     public function __construct(
         protected StartSearchService $starter,
         protected SearchFilterLabelResolver $labelResolver,
@@ -54,7 +73,8 @@ class CompanySearchEngineService
                 'industry_name',
                 'VerificationStatus as verification_status',
             ])
-            ->orderBy('id')
+            ->orderBy('company_name')
+            ->orderBy('company_id')
             ->paginate(20, ['*'], 'page', $page);
 
         return [
@@ -349,8 +369,8 @@ class CompanySearchEngineService
         return [
             'count' => (int) $rows->sum('total'),
             'label' => $verificationEnabled
-                ? 'Verified and Pending'
-                : 'Unverified and Pending',
+                ? 'Verified only'
+                : 'Unverified only',
             'selected_id' => null,
             'display_name' => $verificationEnabled ? 'ON' : 'OFF',
             'grouped_results' => $rows->map(static fn (object $row): array => [
@@ -362,28 +382,14 @@ class CompanySearchEngineService
     }
 
 
-    private function baseQuery(array $payload): Builder
+    public static function applyKeyword(Builder $query, string $keyword): void
     {
-        $query = DB::table(config('search.source_view'));
-
-
-        $keyword = trim((string) ($payload['keyword'] ?? ''));
-
         if ($keyword !== '') {
             $tokens = collect(preg_split('/[\s\p{P}]+/u', $keyword, -1, PREG_SPLIT_NO_EMPTY))
                 ->map(static fn (string $token): string => mb_strtolower(trim($token)))
                 ->filter()
                 ->unique()
                 ->values();
-
-            $searchColumns = [
-                'CompanyName',
-                'trading_name',
-                'business_description',
-                'products_or_services',
-                'website',
-                'Email',
-            ];
 
             // Require every normalized token, but allow each token to occur in
             // any searchable company field. This survives duplicate spaces,
@@ -392,8 +398,8 @@ class CompanySearchEngineService
                 $escaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $token);
                 $like = "%{$escaped}%";
 
-                $query->where(function (Builder $builder) use ($searchColumns, $like): void {
-                    foreach ($searchColumns as $index => $column) {
+                $query->where(function (Builder $builder) use ($like): void {
+                    foreach (self::SEARCH_COLUMNS as $index => $column) {
                         $method = $index === 0 ? 'whereRaw' : 'orWhereRaw';
                         $builder->{$method}(
                             "LOWER(COALESCE({$column}, '')) LIKE ?",
@@ -402,17 +408,14 @@ class CompanySearchEngineService
                     }
                 });
             }
-
-            // Keyword mode is intentionally high priority. Region is the only
-            // optional narrowing filter; without a Region selection the query
-            // searches the entire company view.
-            $regionValues = $this->normalizedCollection($payload['regions'] ?? []);
-            if ($regionValues !== []) {
-                $query->whereIn('region_id', $regionValues);
-            }
-
-            return $query;
         }
+    }
+
+    private function baseQuery(array $payload): Builder
+    {
+        $query = DB::table(config('search.source_view'));
+
+        self::applyKeyword($query, trim((string) ($payload['keyword'] ?? '')));
 
         $collectionFilters = [
             'regions' => 'region_id',
@@ -430,12 +433,9 @@ class CompanySearchEngineService
             }
         }
 
-        $verificationStatuses = ($payload['verification'] ?? false) === true
-            ? ['verified', 'pending']
-            : ['unverified', 'pending'];
+        $status = ($payload['verification'] ?? false) === true ? 'verified' : 'unverified';
+        $query->whereRaw('LOWER(TRIM(VerificationStatus)) = ?', [$status]);
 
-        $query->whereIn(DB::raw('LOWER(VerificationStatus)'), $verificationStatuses);
-        //dd($query);
         return $query;
     }
 
@@ -515,6 +515,7 @@ class CompanySearchEngineService
             }
         }
         $filters['from'] = 'explore';
+        $filters['verification_status'] = ($payload['verification'] ?? false) === true ? 'verified' : 'unverified';
 
         return '/companies?' . http_build_query($filters);
     }

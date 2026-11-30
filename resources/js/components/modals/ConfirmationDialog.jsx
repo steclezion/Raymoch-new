@@ -9,6 +9,7 @@ export default function ConfirmationDialog({
   confirmLabel = "Confirm",
   cancelLabel = "Cancel",
   tone = "danger",
+  showBrand = true,
   onConfirm,
   onCancel,
 }) {
@@ -62,9 +63,11 @@ export default function ConfirmationDialog({
         aria-describedby="vr-confirm-message"
         onMouseDown={(event) => event.stopPropagation()}
       >
-        <span className="vr-confirmBrand" aria-hidden="true">
-          <img src="/images/raymoch_logo_11_10-26.svg" alt="" />
-        </span>
+        {showBrand && (
+          <span className="vr-confirmBrand" aria-hidden="true">
+            <img src="/images/raymoch_logo_11_10-26.svg" alt="" />
+          </span>
+        )}
 
         <button
           type="button"

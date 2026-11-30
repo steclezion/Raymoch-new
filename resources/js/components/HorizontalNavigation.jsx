@@ -1304,6 +1304,7 @@ export default function HorizontalNavigation({
 
       <ConfirmationDialog
         open={logoutConfirmationOpen}
+        showBrand={false}
         title="You are logging out"
         message="Are you sure you want to log out of your account?"
         confirmLabel="Logout"

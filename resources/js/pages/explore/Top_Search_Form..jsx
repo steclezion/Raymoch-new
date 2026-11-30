@@ -5,15 +5,6 @@ import SearchSplashModal from "../../components/behaviours/SearchSplashModal.jsx
 import TopSearchSelectedFilters from "../companies/Top_search_selected_filters.jsx";
 import "../../styles/top-search-form.css";
 
-function IconSearch(props) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" {...props}>
-      <path d="M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15Z" stroke="currentColor" strokeWidth="2" />
-      <path d="M16.6 16.6 21 21" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-    </svg>
-  );
-}
-
 function IconGlobe(props) {
   return (
     <svg viewBox="0 0 24 24" fill="none" {...props}>
@@ -220,8 +211,6 @@ export default function TopSearchForm({
   setCountry,
   verified = false,
   setVerified,
-  localFilter = "",
-  setLocalFilter,
   onClearFilters,
   setPage,
 
@@ -263,7 +252,6 @@ export default function TopSearchForm({
   const [internalSector, setInternalSector] = useState("");
   const [internalIndustry, setInternalIndustry] = useState("all");
   const [internalVerified, setInternalVerified] = useState(false);
-  const [internalLocalFilter, setInternalLocalFilter] = useState("");
 
   const safeQ = q ?? internalQ;
   const safeSetQ = typeof setQ === "function" ? setQ : setInternalQ;
@@ -289,9 +277,6 @@ export default function TopSearchForm({
   const safeVerified = verified ?? internalVerified;
   const safeSetVerified = typeof setVerified === "function" ? setVerified : setInternalVerified;
 
-  const safeLocalFilter = localFilter ?? internalLocalFilter;
-  const safeSetLocalFilter =
-    typeof setLocalFilter === "function" ? setLocalFilter : setInternalLocalFilter;
 
   const safeSetPage = typeof setPage === "function" ? setPage : () => {};
   const previousRegionRef = useRef(safeRegion);
@@ -523,14 +508,16 @@ export default function TopSearchForm({
 
       const filters = hasPreviousExploreSearch ? sessionFilters : controlledFilters;
 
-      safeSetQ(filters.keyword);
-      safeSetRegion(filters.region);
-      safeSetCountry(filters.country);
-      safeSetStateItem(filters.state);
-      safeSetCity(filters.city);
-      safeSetSector(filters.sector);
-      safeSetIndustry(filters.industry);
-      safeSetVerified(normalizeVerification(filters.verification));
+      if (!ignoreStoredSearch || !hasControlledFilters) {
+        safeSetQ(filters.keyword);
+        safeSetRegion(filters.region);
+        safeSetCountry(filters.country);
+        safeSetStateItem(filters.state);
+        safeSetCity(filters.city);
+        safeSetSector(filters.sector);
+        safeSetIndustry(filters.industry);
+        safeSetVerified(normalizeVerification(filters.verification));
+      }
 
       setRegions(getDataArray(regionRes));
       setSectors(getDataArray(sectorRes));
@@ -592,7 +579,7 @@ export default function TopSearchForm({
       previousStateRef.current = filters.state;
       previousSectorRef.current = filters.sector;
       setBootReady(true);
-      safeSetPage(1);
+      if (!ignoreStoredSearch || !hasControlledFilters) safeSetPage(1);
     };
 
     boot();
@@ -720,7 +707,6 @@ export default function TopSearchForm({
     safeSetSector("");
     safeSetIndustry("all");
     safeSetVerified(false);
-    safeSetLocalFilter("");
 
     setStates([]);
     setCities([]);
@@ -870,29 +856,6 @@ export default function TopSearchForm({
           <div className="sf-body" id="intelligence-search-form-body">
             <div className="sf-grid">
               <div>
-                <label className="sf-label">
-                  Keyword
-                  <span className="sf-tooltip" title="You can leave Empty if you do not know the name of the company">
-                    ⓘ
-                  </span>
-                </label>
-
-                <div className="sf-field">
-                  <IconSearch className="sf-icon" style={{ color: "#6f452e" }} />
-                  <input
-                    className="sf-input"
-                    type="search"
-                    placeholder="Search company name, keyword, city, industry..."
-                    value={safeQ}
-                    onChange={(e) => {
-                      safeSetQ(e.target.value);
-                      safeSetPage(1);
-                    }}
-                  />
-                </div>
-              </div>
-
-              <div>
                 <label className="sf-label">Region</label>
                 <div className="sf-field sf-select-wrap">
                   <IconGlobe className="sf-icon" style={{ color: "#6f452e" }} />
@@ -1033,7 +996,7 @@ export default function TopSearchForm({
                   />
                   <span className="sf-slider" />
                 </label>
-                <div className="txt">Verified only</div>
+                <div className="txt">{safeVerified ? "Verified only" : "Unverified only"}</div>
               </div>
             </div>
 
@@ -1066,21 +1029,6 @@ export default function TopSearchForm({
               </p>
             ) : null}
 
-            {!safeQ && (
-              <div className="sf-local-filter">
-                <label className="sf-label">Filter current results</label>
-                <input
-                  className="sf-input sf-local-input"
-                  type="search"
-                  placeholder="Filter current results by company name..."
-                  value={safeLocalFilter}
-                  onChange={(e) => safeSetLocalFilter(e.target.value)}
-                />
-                <div className="sf-helper">
-                  This filter applies only to the currently loaded list without calling the server.
-                </div>
-              </div>
-            )}
           </div>
           )}
         </form>

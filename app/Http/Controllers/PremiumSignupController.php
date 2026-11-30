@@ -14,8 +14,8 @@ class PremiumSignupController extends Controller
     public function sendOtp(Request $req)
     {
         $data = $req->validate([
-            'first_name' => ['required', 'string', 'max:100'],
-            'last_name' => ['required', 'string', 'max:100'],
+            'first_name' => ['required', 'string', 'max:100', 'regex:/^\p{L}[\p{L}\p{M}]*\.?(?:[ ’\x27\-]\p{L}[\p{L}\p{M}]*\.?)*$/u'],
+            'last_name' => ['required', 'string', 'max:100', 'regex:/^\p{L}[\p{L}\p{M}]*\.?(?:[ ’\x27\-]\p{L}[\p{L}\p{M}]*\.?)*$/u'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'display_name' => ['required', 'string', 'max:80'],
             'password' => [

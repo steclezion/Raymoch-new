@@ -617,7 +617,7 @@ export default function TopSearchPanel({
                   />
                   <span className="sf-slider" />
                 </label>
-                <div className="txt">Verified only</div>
+                <div className="txt">{verified ? "Verified only" : "Unverified only"}</div>
               </div>
             </div>
 

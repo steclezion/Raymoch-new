@@ -148,8 +148,8 @@ class SignupController extends Controller
     {
         // API endpoint that the React page posts to
         $data = $request->validate([
-            'first_name'   => ['required', 'string', 'max:100'],
-            'last_name'    => ['required', 'string', 'max:100'],
+            'first_name'   => ['required', 'string', 'max:100', 'regex:/^\p{L}[\p{L}\p{M}]*\.?(?:[ ’\x27\-]\p{L}[\p{L}\p{M}]*\.?)*$/u'],
+            'last_name'    => ['required', 'string', 'max:100', 'regex:/^\p{L}[\p{L}\p{M}]*\.?(?:[ ’\x27\-]\p{L}[\p{L}\p{M}]*\.?)*$/u'],
             'email'        => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')],
             'display_name' => ['required', 'string', 'max:80'],
             'password'     => $this->strongPasswordRule(),
@@ -188,8 +188,8 @@ class SignupController extends Controller
     public function sendOtp(Request $request)
     {
         $data = $request->validate([
-            'first_name'     => ['required', 'string', 'max:100'],
-            'last_name'      => ['required', 'string', 'max:100'],
+            'first_name'     => ['required', 'string', 'max:100', 'regex:/^\p{L}[\p{L}\p{M}]*\.?(?:[ ’\x27\-]\p{L}[\p{L}\p{M}]*\.?)*$/u'],
+            'last_name'      => ['required', 'string', 'max:100', 'regex:/^\p{L}[\p{L}\p{M}]*\.?(?:[ ’\x27\-]\p{L}[\p{L}\p{M}]*\.?)*$/u'],
             'email'          => ['required', 'email', 'max:255', 'unique:users,email'],
             'display_name'   => ['required', 'string', 'max:80'],
             'password'       => $this->strongPasswordRule(),

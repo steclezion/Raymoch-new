@@ -1,5 +1,8 @@
 // resources/js/pages/companies/Main_load_panel.jsx
-import React from "react";
+import React, { useEffect, useState } from "react";
+import { BadgeCheck, Layers3, Search } from "lucide-react";
+import TrustTierIcon from "../../components/companies/TrustTierIcon.jsx";
+import { companyVerificationBadge } from "../../components/companies/companyVerificationBadge.js";
 import "../../styles/Main_load_panel.css";
 import {
   Box,
@@ -7,6 +10,7 @@ import {
   CircularProgress,
   Fade,
   Stack,
+  TextField,
   Tooltip,
   Typography,
 } from "@mui/material";
@@ -20,13 +24,8 @@ const GROUP_LABELS = {
 };
 
 /* ---------------------------- UI COMPONENTS ---------------------------- */
-function CompanyCard({ company, onOpen, showVerifiedBadge }) {
-  const tier = company.cti?.tier || "";
-  const tierLower = tier.toLowerCase();
-  let tierClass = "";
-  if (tierLower.includes("gold")) tierClass = "cti-gold";
-  else if (tierLower.includes("silver")) tierClass = "cti-silver";
-  else if (tierLower.includes("bronze")) tierClass = "cti-bronze";
+function CompanyCard({ company, onOpen }) {
+  const [VerificationIcon, verificationLabel, verificationColor] = companyVerificationBadge(company.verification_status);
 
   return (
     <div
@@ -35,7 +34,7 @@ function CompanyCard({ company, onOpen, showVerifiedBadge }) {
       }`}
       onClick={() => onOpen(company)}
       onKeyDown={(event) => {
-        if (event.key === "Enter" || event.key === " ") {
+        if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) {
           event.preventDefault();
           onOpen(company);
         }
@@ -43,11 +42,11 @@ function CompanyCard({ company, onOpen, showVerifiedBadge }) {
       role="button"
       tabIndex={0}
     >
-      {showVerifiedBadge && company.verified && (
-        <Tooltip title="Verified company" arrow>
-          <div className="rmx-verified-badge">V</div>
-        </Tooltip>
-      )}
+      <Tooltip describeChild title={`Verification: ${verificationLabel}`} arrow>
+        <span className="rmx-verification-icon" role="img" tabIndex={0} aria-label={`Verification: ${verificationLabel}`} style={{ color: verificationColor }}>
+          <VerificationIcon size={17} aria-hidden="true" />
+        </span>
+      </Tooltip>
 
       <div className="rmx-card-top">
         <h3 className="rmx-card-title">{company.name || "—"}</h3>
@@ -57,19 +56,21 @@ function CompanyCard({ company, onOpen, showVerifiedBadge }) {
       </div>
 
       <div className="rmx-meta">
-        {company.stage && <span className="rmx-pill">Stage: {company.stage}</span>}
-        {company.city && <span className="rmx-pill">{company.city}</span>}
-        {tier && (
-          <span className={`rmx-pill rmx-cti ${tierClass}`}>
-            CTI: {tier}
+        <Tooltip describeChild title={`Stage: ${company.stage || "Not recorded"}`} arrow>
+          <span className="rmx-stage-icon" role="img" tabIndex={0} aria-label={`Stage: ${company.stage || "Not recorded"}`}>
+            <Layers3 size={18} aria-hidden="true" />
           </span>
-        )}
+        </Tooltip>
+        <TrustTierIcon tier={company.cti?.tier} />
+        {company.city && <span className="rmx-pill">{company.city}</span>}
       </div>
     </div>
   );
 }
 
 export default function MainLoadPanel({
+  keyword = "",
+  onKeywordSearch,
   loading,
   progress,
   hasResults,
@@ -77,11 +78,10 @@ export default function MainLoadPanel({
   groupBy = "country",
   setGroupBy,
   visibleCount = 0,
-  verified,
   openDetailDialog,
   totalPages,
   page,
-  total,
+  total = 0,
   pageNumbers,
   goToPage,
   goPrev,
@@ -89,8 +89,55 @@ export default function MainLoadPanel({
   lockCountryGrouping = false,
   hideGroupingSummary = false,
 }) {
+  const [keywordInput, setKeywordInput] = useState(keyword);
+  useEffect(() => setKeywordInput(keyword), [keyword]);
+
   return (
     <>
+      <section className="rmx-results-guide" aria-labelledby="rmx-result-icons">
+        <Typography id="rmx-result-icons" component="h3" variant="subtitle2">Company tile icons</Typography>
+        <ul className="rmx-icon-legend">
+          <li>
+            <BadgeCheck size={19} aria-hidden="true" />
+            <span><strong>Verification</strong> · The top-right badge shows the recorded status, such as verified, unverified, or pending.</span>
+          </li>
+          <li>
+            <Layers3 size={19} aria-hidden="true" />
+            <span><strong>Stage</strong> · The layers icon shows the company’s recorded business stage.</span>
+          </li>
+          <li>
+            <TrustTierIcon tier="Gold" />
+            <span><strong>CTI trust tier</strong> · The badge color identifies Platinum, Gold, Bronze, or Silver. A clock means in progress, and a shield means no tier is recorded.</span>
+          </li>
+        </ul>
+        <Typography variant="caption" component="p">Hover over or focus an icon on a tile to see its label.</Typography>
+      </section>
+
+      {onKeywordSearch && (
+        <Box component="form" role="search" aria-label="Search company profiles" className="rmx-keyword-search"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const query = keywordInput.trim();
+            setKeywordInput(query);
+            onKeywordSearch(query);
+          }}>
+          <TextField
+            fullWidth
+            size="small"
+            type="search"
+            label="Keyword"
+            placeholder="Company, city, or industry"
+            value={keywordInput}
+            onChange={(event) => setKeywordInput(event.target.value)}
+            slotProps={{ htmlInput: { maxLength: 255 } }}
+          />
+          <Button type="submit" variant="contained" startIcon={<Search size={17} />}
+            sx={{ bgcolor: "#5b3825", "&:hover": { bgcolor: "#382116" }, textTransform: "none" }}>
+            Search
+          </Button>
+        </Box>
+      )}
+
       {/* ---------------------------- LOADING ---------------------------- */}
       {loading && (
         <Box className="companies-loading">
@@ -118,8 +165,9 @@ export default function MainLoadPanel({
             <>
               {!hideGroupingSummary && <div className="results-grouping-bar">
                 <div className="results-count" role="status" aria-live="polite">
-                  <strong>{visibleCount.toLocaleString()}</strong>
-                  <span>{visibleCount === 1 ? "company" : "companies"}</span>
+                  <strong>{total.toLocaleString()}</strong>
+                  <span>{total === 1 ? "matching company" : "matching companies"}</span>
+                  {total !== visibleCount && <span>({visibleCount.toLocaleString()} shown)</span>}
                   <span className="results-count-separator" aria-hidden="true">•</span>
                   <span>
                     {groupedCompanies.length.toLocaleString()} {groupedCompanies.length === 1 ? "group" : "groups"}
@@ -171,7 +219,6 @@ export default function MainLoadPanel({
                           <CompanyCard
                             company={company}
                             onOpen={openDetailDialog}
-                            showVerifiedBadge={verified}
                           />
                         </Box>
                       </Tooltip>

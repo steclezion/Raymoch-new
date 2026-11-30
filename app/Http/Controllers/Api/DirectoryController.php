@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\CountryAfrican as Country;
 use App\Models\Sector;
+use App\Services\Search\CompanySearchEngineService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -22,22 +23,11 @@ class DirectoryController extends Controller
         'industry_id' => 'industry_id',
     ];
 
-    private const SEARCH_COLUMNS = [
-        'CompanyName',
-        'trading_name',
-        'sector_title',
-        'sector_description',
-        'industry_name',
-        'state_name',
-        'country_name',
-        'region_name',
-        'city_name',
-        'account_type_name',
-        'legal_structure_name',
-        'business_model',
-        'products_or_services',
-        'business_description',
-        'location_name',
+    private const COMPANY_COLUMNS = [
+        'id', 'CompanyName', 'sector_title', 'sector_id', 'industry_name', 'industry_id',
+        'region_name', 'region_id', 'country_name', 'country_id', 'co_main_ref_id',
+        'state_name', 'state_id', 'city_name', 'city_id', 'Stage', 'VerificationStatus',
+        'CTI_Tier', 'CTI_Score', 'Logo',
     ];
 
     public function sectors(Request $request): JsonResponse
@@ -63,7 +53,7 @@ class DirectoryController extends Controller
         $filters = $request->validate([
             'page' => ['sometimes', 'integer', 'min:1'],
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
-            'q' => ['nullable', 'string', 'max:200'],
+            'q' => ['nullable', 'string', 'max:255'],
             'sector_id' => ['nullable', 'integer', 'min:1'],
             'sector_ids' => ['nullable', 'string', 'max:1000', 'regex:/^\d+(,\d+)*$/'],
             'region_ids' => ['nullable', 'string', 'max:1000', 'regex:/^\d+(,\d+)*$/'],
@@ -115,23 +105,18 @@ class DirectoryController extends Controller
                 ? 'verified'
                 : $status;
 
-            $query->whereRaw('LOWER(VerificationStatus) = ?', [$status]);
+            $query->whereRaw('LOWER(TRIM(VerificationStatus)) = ?', [$status]);
         }
 
-        if ($request->filled('q')) {
-            $term = '%' . str_replace(['%', '_'], ['\\%', '\\_'], trim($filters['q'])) . '%';
+        CompanySearchEngineService::applyKeyword($query, trim($filters['q'] ?? ''));
 
-            $query->where(function ($nested) use ($term) {
-                foreach (self::SEARCH_COLUMNS as $index => $column) {
-                    $index === 0
-                        ? $nested->where($column, 'like', $term)
-                        : $nested->orWhere($column, 'like', $term);
-                }
-            });
-        }
-
+        $view = self::BUSINESS_SEARCH_VIEW;
         $companies = $query
-            ->orderBy('CompanyName')
+            ->select(array_map(fn (string $column): string => "$view.$column", self::COMPANY_COLUMNS))
+            ->leftJoin('stages as company_stage', "$view.Stage", '=', 'company_stage.id')
+            ->addSelect('company_stage.name as stage_name')
+            ->orderBy("$view.CompanyName")
+            ->orderBy("$view.id")
             ->paginate($filters['per_page'] ?? 20)
             ->withQueryString();
 

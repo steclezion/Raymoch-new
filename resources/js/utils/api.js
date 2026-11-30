@@ -69,7 +69,7 @@ export function fetchCompanies(filters = {}) {
     region_ids: filters.regionId,
     country_ids: countryId,
     state_ids: filters.stateId,
-    city_id: filters.cityId,
+    city_ids: filters.cityId,
     sector_ids: sectorId,
     industry_ids: filters.industryId,
     verification_status: filters.verificationStatus || (filters.verified ? "verified" : ""),

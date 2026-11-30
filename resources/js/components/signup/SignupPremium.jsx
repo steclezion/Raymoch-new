@@ -35,7 +35,7 @@ function PremiumForm({ routes }) {
         display_name: "",
         password: "",
         confirm_password: "",
-        company_name: "",
+        company_name: "N/A",
         consent: false,
         plan: "premium",
     });

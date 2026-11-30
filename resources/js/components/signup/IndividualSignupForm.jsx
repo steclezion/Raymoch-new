@@ -1,11 +1,11 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import Select from "react-select";
 import { CircleAlert, ExternalLink, FileText, ShieldCheck, X } from "lucide-react";
 import Tooltip from "@mui/material/Tooltip";
 import Dialog from "@mui/material/Dialog";
 import DialogContent from "@mui/material/DialogContent";
-import { getCountries, getCountryCallingCode, parsePhoneNumberFromString } from "libphonenumber-js/max";
+import { getCountries, getCountryCallingCode, parsePhoneNumberFromString, validatePhoneNumberLength } from "libphonenumber-js/max";
 import "./css/SignupBasic.css";
 
 function PasswordHint({ label, text }) {
@@ -99,6 +99,17 @@ function isSignupEmailValid(value) {
         ));
 }
 
+const validName = (value) =>
+    [...value.trim()].length <= 100 &&
+    /^\p{L}[\p{L}\p{M}]*\.?(?:[ ’'\-]\p{L}[\p{L}\p{M}]*\.?)*$/u.test(value.trim());
+
+function signupPhone(value, country) {
+    const phone = parsePhoneNumberFromString(value, { defaultCountry: country, extract: false });
+    if (!phone?.isValid() || phone.ext || phone.countryCallingCode !== getCountryCallingCode(country)
+        || (phone.country && phone.country !== country)) return null;
+    return phone.number;
+}
+
 const strongPassword = (password) =>
     [...password].length >= 8 &&
     new TextEncoder().encode(password).length <= 72 &&
@@ -107,10 +118,8 @@ const strongPassword = (password) =>
     /[^\p{L}\p{N}\s]/u.test(password);
 
 export function validateIndividualSignup(values, phoneCountry, consentRef) {
-        if (!values.first_name.trim() || !values.last_name.trim())
-            return (toast.error("Enter your first and last name."), false);
-        if ([values.first_name, values.last_name].some((name) => [...name.trim()].length > 100))
-            return (toast.error("First and last names must be 100 characters or fewer."), false);
+        if (![values.first_name, values.last_name].every(validName))
+            return (toast.error("Enter valid first and last names using letters and standard name punctuation."), false);
         if (!isSignupEmailValid(values.email))
             return (toast.error("Please enter a valid email."), false);
 
@@ -123,9 +132,9 @@ export function validateIndividualSignup(values, phoneCountry, consentRef) {
         if (values.password !== values.confirm_password)
             return (toast.error("Passwords do not match."), false);
 
-        const phone = parsePhoneNumberFromString(values.phone, { defaultCountry: phoneCountry, extract: false });
-        if (!phone?.isValid() || phone.ext || phone.countryCallingCode !== getCountryCallingCode(phoneCountry))
-            return (toast.error("Enter a valid phone number for the selected country code."), false);
+        const phone = signupPhone(values.phone, phoneCountry);
+        if (!phone)
+            return (toast.error("Enter a valid phone number for the selected country."), false);
         if (!values.company_name.trim())
             return (
                 toast.error(
@@ -144,7 +153,7 @@ export function validateIndividualSignup(values, phoneCountry, consentRef) {
             return false;
         }
 
-        return phone.number;
+        return phone;
 }
 
 export default function IndividualSignupForm({ values, set, busy, sendOtp, phoneCountry, setPhoneCountry, consentRef, R, planLabel }) {
@@ -152,23 +161,78 @@ export default function IndividualSignupForm({ values, set, busy, sendOtp, phone
     const [showPass2, setShowPass2] = useState(false);
     const [passwordTouched, setPasswordTouched] = useState(false);
     const [confirmationTouched, setConfirmationTouched] = useState(false);
-    const [emailTouched, setEmailTouched] = useState(false);
-    const emailValid = isSignupEmailValid(values.email);
-    const showEmailError = !emailValid && (emailTouched || Boolean(values.email));
+    const [touched, setTouched] = useState({});
+    const markTouched = (field) => setTouched((current) => ({ ...current, [field]: true }));
+    const [emailCheck, setEmailCheck] = useState(null);
+    const [emailCheckAttempt, setEmailCheckAttempt] = useState(0);
+    const email = values.email.trim();
+    const emailValid = isSignupEmailValid(email);
+    const emailStatus = emailValid && emailCheck?.email === email ? emailCheck.status : null;
+    const emailPending = emailValid && !emailStatus;
+    const emailTaken = emailStatus === "taken";
+    const emailCheckUnavailable = emailStatus === "unavailable";
+    const showEmailError = emailTaken || (!emailValid && (touched.email || Boolean(values.email)));
+    const namesValid = [values.first_name, values.last_name].every(validName);
+    const phoneValid = Boolean(signupPhone(values.phone, phoneCountry));
+    const showPhoneError = !phoneValid && (touched.phone || Boolean(values.phone));
+    const phoneLength = showPhoneError && values.phone.trim()
+        ? validatePhoneNumberLength(values.phone, phoneCountry) : null;
+    const phoneError = !values.phone.trim()
+        ? "Enter your phone number."
+        : phoneLength === "TOO_SHORT" ? "Too few digits for the selected country."
+          : phoneLength === "TOO_LONG" ? "Too many digits for the selected country."
+            : "Enter a valid phone number for the selected country.";
+
+    const emailCheckUrl = R.auth?.check_email ?? "/auth/check-email";
+    const csrf = R.csrf;
+    useEffect(() => {
+        if (!emailValid) {
+            setEmailCheck(null);
+            return;
+        }
+        const controller = new AbortController();
+        const timer = window.setTimeout(async () => {
+            try {
+                const response = await fetch(emailCheckUrl, {
+                    method: "POST",
+                    credentials: "same-origin",
+                    signal: controller.signal,
+                    headers: {
+                        Accept: "application/json",
+                        "Content-Type": "application/json",
+                        "X-CSRF-TOKEN": document.querySelector('meta[name="csrf-token"]')?.content || csrf || "",
+                    },
+                    body: JSON.stringify({ email }),
+                });
+                if (!response.ok) throw new Error("Email check unavailable");
+                const { taken } = await response.json();
+                if (typeof taken !== "boolean") throw new Error("Invalid email check response");
+                if (!controller.signal.aborted) setEmailCheck({ email, status: taken ? "taken" : "available" });
+            } catch {
+                if (!controller.signal.aborted) setEmailCheck({ email, status: "unavailable" });
+            }
+        }, 450);
+        return () => {
+            window.clearTimeout(timer);
+            controller.abort();
+        };
+    }, [email, emailValid, emailCheckUrl, csrf, emailCheckAttempt]);
     const passwordValid = strongPassword(values.password);
     const confirmationMatches = Boolean(values.confirm_password) && values.password === values.confirm_password;
     const showPasswordError = !passwordValid && (passwordTouched || Boolean(values.password));
     const showConfirmationError = !confirmationMatches && (confirmationTouched || Boolean(values.confirm_password));
-    const submitDisabled = busy || !emailValid || !passwordValid || !confirmationMatches;
-    const submitHint = busy
-        ? "A verification code is being sent."
-        : !emailValid
-          ? "Enter a valid email address to enable signup."
-        : !passwordValid
-          ? "Enter a password that meets all the requirements."
-          : !confirmationMatches
-            ? "Repeat your password exactly to enable signup."
-            : "Validate your details and email a verification code.";
+    const blockedReason = busy ? "A verification code is being sent."
+        : !namesValid ? "Enter valid first and last names."
+          : !emailValid ? "Enter a valid email address."
+            : emailPending ? "Checking whether this email can be used."
+              : emailTaken ? "This email is already registered."
+                : emailCheckUnavailable ? "Retry the email availability check to continue."
+                : !passwordValid ? "Enter a password that meets all the requirements."
+                  : !confirmationMatches ? "Repeat your password exactly."
+                    : !phoneValid ? "Enter a valid phone number for the selected country."
+                      : "";
+    const submitDisabled = Boolean(blockedReason);
+    const submitHint = blockedReason || "Validate your details and email a verification code.";
     const [openPolicy, setOpenPolicy] = useState(null);
     const selectedCC = countryOptions.find((option) => option.code === phoneCountry);
     const selectStyles = useMemo(
@@ -224,7 +288,10 @@ export default function IndividualSignupForm({ values, set, busy, sendOtp, phone
         <>
         <form
             noValidate
-            onSubmit={sendOtp}
+            onSubmit={(event) => {
+                if (submitDisabled) event.preventDefault();
+                else sendOtp(event);
+            }}
             className="sbForm"
             autoComplete="on"
         >
@@ -233,23 +300,35 @@ export default function IndividualSignupForm({ values, set, busy, sendOtp, phone
                 {[
                     ["first_name", "First name", "given-name"],
                     ["last_name", "Last name", "family-name"],
-                ].map(([field, label, autoComplete]) => (
-                    <div className="field" key={field}>
-                        <label htmlFor={`b-${field}`}>{label}</label>
-                        <input
-                            id={`b-${field}`}
-                            className="input"
-                            type="text"
-                            name={field}
-                            autoComplete={autoComplete}
-                            placeholder={label}
-                            maxLength={100}
-                            value={values[field]}
-                            onChange={set(field)}
-                            required
-                        />
-                    </div>
-                ))}
+                ].map(([field, label, autoComplete]) => {
+                    const invalid = !validName(values[field]) && (touched[field] || Boolean(values[field]));
+                    const errorId = `b-${field}-error`;
+                    return (
+                        <div className="field" key={field}>
+                            <label htmlFor={`b-${field}`}>{label}</label>
+                            <input
+                                id={`b-${field}`}
+                                className="input"
+                                type="text"
+                                name={field}
+                                autoComplete={autoComplete}
+                                placeholder={label}
+                                maxLength={100}
+                                value={values[field]}
+                                onChange={set(field)}
+                                onBlur={() => markTouched(field)}
+                                aria-invalid={invalid || undefined}
+                                aria-describedby={invalid ? errorId : undefined}
+                                required
+                            />
+                            {invalid && <p className="sbFieldError" id={errorId}>
+                                {values[field].trim()
+                                    ? "Use letters, spaces, apostrophes, hyphens, or periods."
+                                    : `Enter your ${label.toLowerCase()}.`}
+                            </p>}
+                        </div>
+                    );
+                })}
     
                 <div className="field">
                     <label htmlFor="b-email">Email</label>
@@ -262,15 +341,28 @@ export default function IndividualSignupForm({ values, set, busy, sendOtp, phone
                         placeholder="name@example.com"
                         value={values.email}
                         onChange={set("email")}
-                        onBlur={() => setEmailTouched(true)}
+                        onBlur={() => markTouched("email")}
                         maxLength={255}
                         aria-invalid={showEmailError || undefined}
                         aria-describedby={showEmailError ? "b-email-error" : undefined}
                         required
                     />
+                    {emailPending && <small role="status">Checking email availability…</small>}
+                    {emailCheckUnavailable && (
+                        <div className="sbConsentLinks">
+                            <small role="status">Could not check email availability.</small>
+                            <Tooltip describeChild title="Check this email address again.">
+                                <button type="button" onClick={() => {
+                                    setEmailCheck(null);
+                                    setEmailCheckAttempt((attempt) => attempt + 1);
+                                }}>Retry</button>
+                            </Tooltip>
+                        </div>
+                    )}
                     {showEmailError && (
                         <p className="sbFieldError" id="b-email-error">
-                            {values.email.trim() ? "Enter a valid email address, such as name@example.com." : "Enter your email address."}
+                            {emailTaken ? "This email is already registered."
+                                : values.email.trim() ? "Enter a valid email address, such as name@example.com." : "Enter your email address."}
                         </p>
                     )}
                 </div>
@@ -467,10 +559,14 @@ export default function IndividualSignupForm({ values, set, busy, sendOtp, phone
                                 placeholder="555 555 5555"
                                 value={values.phone}
                                 onChange={set("phone")}
+                                onBlur={() => markTouched("phone")}
+                                aria-invalid={showPhoneError || undefined}
+                                aria-describedby={showPhoneError ? "b-phone-error" : undefined}
                                 required
                             />
                         </div>
                     </div>
+                    {showPhoneError && <p className="sbFieldError" id="b-phone-error">{phoneError}</p>}
                 </div>
     
                 <div className="field">

@@ -1,0 +1,29 @@
+.atlas-tier-badge {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  justify-self: start;
+  width: 24px;
+  height: 24px;
+  color: #5e6264;
+}
+.atlas-tier-badge.is-platinum { color: #502007; }
+.atlas-tier-badge.is-gold { color: #d17b00; }
+.atlas-tier-badge.is-bronze { color: #eea51b; }
+.atlas-tier-badge.is-silver { color: #777c47; }
+.atlas-tier-badge.is-earned svg:first-child { fill: currentColor; }
+.atlas-tier-badge > svg { width: 22px; height: 22px; }
+.atlas-tier-badge:focus-visible {
+  outline: 2px solid #9c6648;
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.atlas-tier-badge > .atlas-tier-check {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  color: #271b15;
+  stroke-width: 3;
+}
+.atlas-tier-badge.is-platinum > .atlas-tier-check,
+.atlas-tier-badge.is-silver > .atlas-tier-check { color: #fffdf9; }

@@ -105,13 +105,11 @@ class StoreSessionSearchController extends Controller
 
     private function url(array $filters): string
     {
-        $parameters = array_filter(
-            collect($filters)->except([
-                'region', 'regions', 'country', 'countries', 'state', 'states',
-                'city', 'cities', 'sector', 'sectors', 'industry', 'industries',
-            ])->all(),
-            static fn(mixed $value): bool => !in_array($value, [null, '', 'all', false], true),
-        );
+        $parameters = [];
+        if ($filters['keyword'] !== '') {
+            $parameters['q'] = $filters['keyword'];
+        }
+        $parameters['verification_status'] = $filters['verification'] ? 'verified' : 'unverified';
         foreach (['region', 'country', 'state', 'city', 'sector', 'industry'] as $dimension) {
             $plural = match ($dimension) {
                 'country' => 'countries',

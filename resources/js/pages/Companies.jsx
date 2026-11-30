@@ -3,7 +3,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { ShieldCheck } from "lucide-react";
 
 // MUI
-import { Box, Alert, Breadcrumbs, Link as MLink, TextField, Typography } from "@mui/material";
+import { Box, Alert, Breadcrumbs, Link as MLink, Typography } from "@mui/material";
 
 // Local
 import "../styles/companies.css";
@@ -54,12 +54,12 @@ function canonicalizeCountry(input) {
 function normalizeCompany(c) {
   if (!c) return {};
 
-  const rawStatus = c.VerificationStatus ?? "";
-  const statusStr = String(rawStatus).trim().toLowerCase();
-  const isVerified = /\bverified\b/.test(statusStr);
+  const rawStatus = String(c.VerificationStatus ?? "").trim();
+  const statusStr = rawStatus.toLowerCase();
+  const isVerified = statusStr === "verified";
 
   return {
-    id: c.co_main_ref_id ?? null,
+    id: c.id ?? c.company_id ?? null,
     name: c.CompanyName ?? "—",
     sector: c.sector_title ?? "",
     sector_id: c.sector_id ?? null,
@@ -73,9 +73,9 @@ function normalizeCompany(c) {
     state_id: c.state_id ?? null,
     city: c.city_name ?? "",
     city_id: c.city_id ?? null,
-    stage: c.Stage ?? "",
+    stage: c.stage_name ?? (/^\d+$/.test(String(c.Stage ?? "")) ? "" : c.Stage ?? ""),
     verified: isVerified,
-    verification_status: statusStr,
+    verification_status: rawStatus,
     cti: {
       tier: c.CTI_Tier ?? "",
       score: c.CTI_Score ?? "",
@@ -206,6 +206,7 @@ export default function Companies({ launchInvoker = "", selectionCompanies = nul
   const [sector, setSector] = useState("");
   const [country, setCountry] = useState("");
   const [verified, setVerified] = useState(false);
+  const [unverifiedOnly, setUnverifiedOnly] = useState(false);
   const [regionId, setRegionId] = useState("");
   const [countryId, setCountryId] = useState("");
   const [stateId, setStateId] = useState("");
@@ -213,7 +214,6 @@ export default function Companies({ launchInvoker = "", selectionCompanies = nul
   const [sectorId, setSectorId] = useState("");
   const [industryId, setIndustryId] = useState("");
   const [groupBy, setGroupBy] = useState("country");
-  const [companyNameFilter, setCompanyNameFilter] = useState("");
 
   const [companies, setCompanies] = useState([]);
   const [page, setPage] = useState(1);
@@ -224,6 +224,8 @@ export default function Companies({ launchInvoker = "", selectionCompanies = nul
   const [progress, setProgress] = useState(10);
   const [error, setError] = useState("");
   const [fromParam, setFromParam] = useState("");
+  const [searchToken, setSearchToken] = useState("");
+  const [urlReady, setUrlReady] = useState(false);
   const [invoker, setInvoker] = useState(
     () => (
       launchInvoker ||
@@ -268,6 +270,8 @@ export default function Companies({ launchInvoker = "", selectionCompanies = nul
     const pageParam = parseInt(qs.get("page") || "1", 10);
     const verifiedParam = qs.get("verification_status") || qs.get("verification");
     const from = (qs.get("from") || "").toLowerCase();
+    const requestedStatus = String(verifiedParam ?? "").trim().toLowerCase();
+    const explicitlyUnverified = ["unverified", "0", "false", "off"].includes(requestedStatus);
     const requestedInvoker = (
       launchInvoker || qs.get("invoker") || ""
     ).toLowerCase();
@@ -284,7 +288,9 @@ export default function Companies({ launchInvoker = "", selectionCompanies = nul
       setVerified(true);
     }
 
+    setUnverifiedOnly(explicitlyUnverified);
     setFromParam(from);
+    setSearchToken(qs.get("search_token") || "");
     setInvoker(requestedInvoker);
 
     // A taxonomy card always opens the full matching directory: geography and
@@ -295,10 +301,11 @@ export default function Companies({ launchInvoker = "", selectionCompanies = nul
       setStateId("");
       setCityId("");
       setVerified(false);
+      setUnverifiedOnly(false);
       setGroupBy("country");
     }
 
-    // Keep only canonical search parameters in the browser URL.
+    // Keep the submitted search context when normalizing the browser URL.
     const cleanParams = new URLSearchParams();
     if (qParam) cleanParams.set("q", qParam);
     if (sectorIdParam) cleanParams.set("sector_ids", sectorIdParam);
@@ -310,15 +317,19 @@ export default function Companies({ launchInvoker = "", selectionCompanies = nul
     if (!Number.isNaN(pageParam) && pageParam > 1) cleanParams.set("page", String(pageParam));
     if (/^(1|true|on|verified)$/i.test(verifiedParam || "")) {
       cleanParams.set("verification_status", "verified");
+    } else if (explicitlyUnverified || from === "explore") {
+      cleanParams.set("verification_status", "unverified");
     }
 
+    if (from) cleanParams.set("from", from);
+    if (qs.get("search_token")) cleanParams.set("search_token", qs.get("search_token"));
     const cleanQuery = cleanParams.toString();
     window.history.replaceState(
       null,
       "",
       window.location.pathname + (cleanQuery ? `?${cleanQuery}` : "")
     );
-
+    setUrlReady(true);
   }, []);
 
   useEffect(() => {
@@ -336,9 +347,12 @@ export default function Companies({ launchInvoker = "", selectionCompanies = nul
     return () => clearInterval(id);
   }, [loading]);
 
+  const verificationStatus = verified ? "verified" : (unverifiedOnly || fromParam === "explore" ? "unverified" : "");
+
   const isAllInputsEmpty = !q && !sector && !country && !regionId && !countryId && !stateId && !cityId && !sectorId && !industryId && !verified;
 
   useEffect(() => {
+    if (!urlReady) return;
     let cancelled = false;
 
     async function loadCompanies() {
@@ -359,9 +373,9 @@ export default function Companies({ launchInvoker = "", selectionCompanies = nul
           cityId,
           sectorId,
           industryId,
-          verified,
+          verificationStatus,
         };
-        const js = selectionMode && Array.isArray(selectionCompanies)
+        const js = selectionMode && Array.isArray(selectionCompanies) && !q
           ? {
               data: {
                 data: selectionCompanies,
@@ -437,7 +451,9 @@ export default function Companies({ launchInvoker = "", selectionCompanies = nul
         setOrDelete("state_ids", stateId);
         setOrDelete("city_ids", cityId);
         setOrDelete("industry_ids", industryId);
-        setOrDelete("verification_status", verified ? "verified" : "");
+        setOrDelete("verification_status", verificationStatus);
+        setOrDelete("from", fromParam);
+        setOrDelete("search_token", searchToken);
 
         const qs = qp.toString();
         const newUrl = window.location.pathname + (qs ? `?${qs}` : "");
@@ -457,24 +473,14 @@ export default function Companies({ launchInvoker = "", selectionCompanies = nul
     return () => {
       cancelled = true;
     };
-  }, [page, q, sector, country, regionId, countryId, stateId, cityId, sectorId, industryId, verified, fromParam, invoker, selectionCompanies]);
+  }, [page, q, sector, country, regionId, countryId, stateId, cityId, sectorId, industryId, verificationStatus, fromParam, searchToken, invoker, selectionCompanies, urlReady]);
 
-  const visibleCompanies = useMemo(() => {
-    let list = companies;
-
-    if (verified) {
-      list = list.filter((c) => c.verified);
-    }
-
-    const companyName = companyNameFilter.trim().toLowerCase();
-    if (companyName) {
-      list = list.filter((company) =>
-        String(company.name || "").toLowerCase().includes(companyName)
-      );
-    }
-
-    return list;
-  }, [companies, verified, companyNameFilter]);
+  const visibleCompanies = useMemo(
+    () => verificationStatus
+      ? companies.filter((company) => company.verification_status.toLowerCase() === verificationStatus)
+      : companies,
+    [companies, verificationStatus]
+  );
 
   const shouldGroupBySector = useMemo(
     () => !q && !!(country || countryId) && !(sector || sectorId) && !isAllInputsEmpty,
@@ -559,14 +565,14 @@ export default function Companies({ launchInvoker = "", selectionCompanies = nul
     if (cityId) p.set("city_ids", cityId);
     if (sectorId) p.set("sector_id", sectorId);
     if (industryId) p.set("industry_id", industryId);
-    if (verified) p.set("verification_status", "verified");
+    if (verificationStatus) p.set("verification_status", verificationStatus);
 
     const extra = p.toString();
 
     return {
       backHref: dest.href + (extra ? `?${extra}` : ""),
     };
-  }, [fromParam, q, sector, country, regionId, countryId, stateId, cityId, sectorId, industryId, verified]);
+  }, [fromParam, q, sector, country, regionId, countryId, stateId, cityId, sectorId, industryId, verificationStatus]);
 
   const openDetailDialog = (company) => {
     setSelectedCompany(company);
@@ -619,7 +625,7 @@ export default function Companies({ launchInvoker = "", selectionCompanies = nul
         )}
 
         <section className="dashboard-panel workspace-panel search-workspace" aria-label="Company search filters">
-          <TopSearchForm
+          {urlReady && <TopSearchForm
           q={q}
           setQ={(value) => {
             setQ(value);
@@ -659,7 +665,7 @@ export default function Companies({ launchInvoker = "", selectionCompanies = nul
             setPage(1);
           }}
           industry={industryId || "all"}
-          ignoreStoredSearch={invoker === "main-panel"}
+          ignoreStoredSearch={invoker === "main-panel" || fromParam === "explore" || Boolean(searchToken)}
           initiallyCollapsed={invoker === "main-panel"}
           initiallySelectionsCollapsed={invoker === "main-panel"}
           setIndustry={(value) => {
@@ -671,7 +677,7 @@ export default function Companies({ launchInvoker = "", selectionCompanies = nul
             setVerified(Boolean(value));
             setPage(1);
           }}
-          />
+          />}
         </section>
 
         <section className="dashboard-panel workspace-panel results-workspace" aria-labelledby="company-results-title">
@@ -681,19 +687,12 @@ export default function Companies({ launchInvoker = "", selectionCompanies = nul
             </div>
           </div>
 
-          <TextField
-            fullWidth
-            size="small"
-            type="search"
-            label="Search company name"
-            placeholder="Enter a company name…"
-            value={companyNameFilter}
-            onChange={(event) => setCompanyNameFilter(event.target.value)}
-            sx={{ mb: 2, maxWidth: 520 }}
-            inputProps={{ "aria-label": "Search companies by name" }}
-          />
-
           <MainLoadPanel
+          keyword={q}
+          onKeywordSearch={(keyword) => {
+            setQ(keyword);
+            setPage(1);
+          }}
           loading={loading}
           progress={progress}
           hasResults={hasResults}
@@ -703,11 +702,8 @@ export default function Companies({ launchInvoker = "", selectionCompanies = nul
           groupedCompanies={groupedCompanies}
           groupBy={groupBy}
           setGroupBy={setGroupBy}
-          lockCountryGrouping={invoker === "main-panel"}
-          hideGroupingSummary={invoker === "main-panel"}
           visibleCount={visibleCompanies.length}
           shouldGroupBySector={shouldGroupBySector}
-          verified={verified}
           openDetailDialog={openDetailDialog}
           totalPages={totalPages}
           page={page}
@@ -721,11 +717,14 @@ export default function Companies({ launchInvoker = "", selectionCompanies = nul
       </Box>
       </main>
 
-      <CompanyDetailDialog
-        open={dialogOpen}
-        onClose={() => setDialogOpen(false)}
-        company={selectedCompany}
-      />
+      {dialogOpen && selectedCompany && (
+        <CompanyDetailDialog
+          key={selectedCompany.id}
+          open
+          onClose={() => setDialogOpen(false)}
+          company={selectedCompany}
+        />
+      )}
     </div>
   );
 }

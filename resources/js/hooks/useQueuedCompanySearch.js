@@ -224,24 +224,16 @@ export default function useQueuedCompanySearch({ resumeStoredSession = true } = 
     if (!token || !status?.meta?.is_completed || status.meta.has_error) return;
     const filters = status.payload || sessionRef.current?.payload || {};
     const params = new URLSearchParams();
-    for (const [key, value] of Object.entries(filters)) {
-      if (value === null || value === "" || value === "all" || value === false) continue;
-      if (Array.isArray(value)) {
-        const parameterNames = {
-          regions: "region_ids",
-          countries: "country_ids",
-          states: "state_ids",
-          cities: "city_ids",
-          sectors: "sector_ids",
-          industries: "industry_ids",
-        };
-        if (value.length > 0 && parameterNames[key]) {
-          params.set(parameterNames[key], value.join(","));
-        }
-        continue;
-      }
-      params.set(key, value === true ? "1" : String(value));
+    const keyword = String(filters.keyword ?? "").trim();
+    if (keyword) params.set("q", keyword);
+    for (const [source, target] of [
+      ["regions", "region_ids"], ["countries", "country_ids"], ["states", "state_ids"],
+      ["cities", "city_ids"], ["sectors", "sector_ids"], ["industries", "industry_ids"],
+    ]) {
+      const ids = Array.isArray(filters[source]) ? filters[source].filter((id) => /^\d+$/.test(String(id))) : [];
+      if (ids.length) params.set(target, ids.join(","));
     }
+    params.set("verification_status", filters.verification === true ? "verified" : "unverified");
     params.set("from", "explore");
     params.set("search_token", token);
     saveSession(null);
