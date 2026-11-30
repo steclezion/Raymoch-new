@@ -45,6 +45,7 @@ export default function RaymochAISupportedSearchScreen({
   payload,
   endpoint = "/api/business-search/companies",
   onComplete,
+  onEditSearch,
 }) {
   const [attempt, setAttempt] = useState(0);
   const [status, setStatus] = useState("idle");
@@ -224,7 +225,13 @@ export default function RaymochAISupportedSearchScreen({
           <div><dt>Sector selected</dt><SelectionValue facets={counts.sectors} showNames badgesOnly /></div>
         </dl>
 
-        {status === "success" && (
+        {status === "success" && count === 0 && (
+          <button className="ray-ai-supported-search__action" type="button" onClick={onEditSearch}>
+            Edit search
+          </button>
+        )}
+
+        {status === "success" && count > 0 && (
           <button
             className="ray-ai-supported-search__action"
             type="button"

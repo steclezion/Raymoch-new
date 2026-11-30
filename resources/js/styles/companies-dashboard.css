@@ -313,3 +313,42 @@
           .companies-dashboard .directory-summary { align-items: flex-start; flex-direction: column; }
           .companies-dashboard .panel-heading { align-items: flex-start; flex-direction: column; }
         }
+
+.companies-dashboard .dashboard-main {
+  min-width: 0;
+  padding-inline: clamp(8px, 3vw, 30px);
+}
+
+.companies-dashboard .dashboard-content {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.companies-dashboard .workspace-panel {
+  min-width: 0;
+  padding: clamp(10px, 2vw, 18px);
+  overflow-wrap: anywhere;
+}
+
+.companies-dashboard .sf-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+}
+
+.companies-dashboard .sf-grid > *,
+.companies-dashboard .rmx-keyword-search > *,
+.companies-dashboard .gridx > * {
+  min-width: 0;
+}
+
+.companies-dashboard .sf-topbar-actions {
+  flex-wrap: wrap;
+}
+
+.companies-dashboard .gridx {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+}
+
+@media (max-width: 480px) {
+  .companies-dashboard .rmx-keyword-search {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -621,6 +621,7 @@ export default function AIBusinessSearchModal({
         open={Boolean(supportedSearchPayload)}
         payload={supportedSearchPayload}
         endpoint={companiesEndpoint}
+        onEditSearch={() => setSupportedSearchPayload(null)}
         onComplete={(result) => {
           setSupportedSearchPayload(null);
           onComplete?.(result);
