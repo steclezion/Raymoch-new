@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
+  @include('partials.site-favicon')
   <meta charset="utf-8">
   <title>Raymoch • Sign Up: Premium</title>
   <meta name="viewport" content="width=device-width, initial-scale=1">

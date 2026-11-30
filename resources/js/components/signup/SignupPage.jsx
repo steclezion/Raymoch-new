@@ -1,10 +1,35 @@
 // SignupPage.jsx
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Header from "./Header.jsx";
 import PlanCard from "./PlanCard.jsx";
 import { PLAN_PRICES } from "../../data/planPricing.js";
 
 export default function SignupPage({ routes = {} }) {
+  const [pending, setPending] = useState(null);
+  const clickLock = useRef(false);
+
+  function selectPlan(id, href) {
+    if (clickLock.current) return;
+    clickLock.current = true;
+    setPending({ id, href });
+  }
+
+  useEffect(() => {
+    if (!pending) return;
+    const timer = window.setTimeout(() => window.location.assign(pending.href), 2300);
+    return () => window.clearTimeout(timer);
+  }, [pending]);
+
+  useEffect(() => {
+    function resetAfterBack(event) {
+      if (!event.persisted) return;
+      clickLock.current = false;
+      setPending(null);
+    }
+    window.addEventListener("pageshow", resetAfterBack);
+    return () => window.removeEventListener("pageshow", resetAfterBack);
+  }, []);
+
   // ✅ safe fallbacks (prevents undefined links)
   const r = {
     ...routes,
@@ -46,7 +71,9 @@ export default function SignupPage({ routes = {} }) {
                   "Weekly sector updates",
                   "Private notes",
                 ]}
-                ctaHref={r.basicCreate}
+                loading={pending?.id === "individual"}
+                disabled={Boolean(pending)}
+                onCreate={() => selectPlan("individual", r.basicCreate)}
               />
 
               <PlanCard
@@ -65,7 +92,9 @@ export default function SignupPage({ routes = {} }) {
                   "Premium Access to Grants",
                   "Premium Access to Policy",
                 ]}
-                ctaHref={r.businessCreate}
+                loading={pending?.id === "business"}
+                disabled={Boolean(pending)}
+                onCreate={() => selectPlan("business", r.businessCreate)}
               />
 
               <PlanCard
@@ -81,7 +110,9 @@ export default function SignupPage({ routes = {} }) {
                   "Matching tools",
                   "Market Insight",
                 ]}
-                ctaHref={r.investorCreate}
+                loading={pending?.id === "investor"}
+                disabled={Boolean(pending)}
+                onCreate={() => selectPlan("investor", r.investorCreate)}
               />
             </section>
           </div>
@@ -184,10 +215,6 @@ html,body{height:100%}
 .price-row em{font-style:normal;font-size:.9rem;opacity:.8}
 .card p{color:var(--muted);line-height:1.5}
 
-.features{margin-top:4px;display:grid;gap:8px}
-.features li{list-style:none;display:flex;gap:10px;align-items:flex-start;color:#162033}
-.features li:before{content:"✓";font-weight:900}
-
 .planbar{
   margin-top:auto;
   padding:12px 14px;
@@ -199,7 +226,7 @@ html,body{height:100%}
   justify-content:flex-end;
   flex-wrap:wrap;
 }
-.planbar a{
+.planbar button{
   text-decoration:none;
   white-space:nowrap;
   font-weight:900;
@@ -222,11 +249,6 @@ html,body{height:100%}
 .card p,.card .card-body p{
   color:var(--muted) !important;
   -webkit-text-fill-color:var(--muted) !important;
-  opacity:1 !important;
-}
-.card .features,.card .features li{
-  color:#162033 !important;
-  -webkit-text-fill-color:#162033 !important;
   opacity:1 !important;
 }
 

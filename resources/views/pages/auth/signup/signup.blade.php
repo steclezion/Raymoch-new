@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
+  @include('partials.site-favicon')
   <meta charset="utf-8">
   <title>Raymoch • Sign Up</title>
   {{-- <meta name="csrf-token" content="{{ csrf_token() }}"> --}}

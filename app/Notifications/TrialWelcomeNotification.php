@@ -36,12 +36,12 @@ class TrialWelcomeNotification extends Notification
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
-            ->subject('Raymoch Notification')
+            ->subject('Welcome to Raymoch')
             ->view('mail.signupNotification', [
                 'name' => $notifiable->name ?? 'there',
-                'messageTitle' => 'Account Notification',
-                'messageBody'  => 'Your account action was received successfully. Please follow the instructions below.',
-                'ctaText'      => 'Open Raymoch',
+                'messageTitle' => 'Welcome to Raymoch',
+                'messageBody'  => 'Your Raymoch account has been created. Open your dashboard to explore companies and market insights.',
+                'ctaText'      => 'Open your dashboard',
                 'ctaUrl'       => url('/dashboard'),
                 'footerNote'   => 'If you didn’t request this, you can ignore this email.',
             ]);

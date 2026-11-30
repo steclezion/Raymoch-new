@@ -14,21 +14,48 @@ class PremiumSignupController extends Controller
     public function sendOtp(Request $req)
     {
         $data = $req->validate([
-            'name' => 'required|string|max:200',
-            'email' => 'required|email',
-            'display_name' => 'required|string|max:150',
-            'password' => 'required|string|min:9',
-            'confirm_password' => 'required|string|same:password',
-            'company_name' => 'required|string|max:200',
-            'consent' => 'required|boolean',
-            'plan' => 'required|string|in:premium',
+            'first_name' => ['required', 'string', 'max:100'],
+            'last_name' => ['required', 'string', 'max:100'],
+            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'display_name' => ['required', 'string', 'max:80'],
+            'password' => [
+                'required', 'string', 'min:8', 'confirmed',
+                'regex:/^(?=.*[A-Z])(?=.*[0-9])(?=.*[^\p{L}\p{N}\s])/us',
+                static function (string $attribute, mixed $value, \Closure $fail): void {
+                    if (is_string($value) && strlen($value) > 72) {
+                        $fail('The password must be 72 bytes or fewer.');
+                    }
+                },
+            ],
+            'phone' => ['required', 'string', 'regex:/^\+[1-9][0-9]{1,14}$/D'],
+            'company_name' => ['required', 'string', 'max:191'],
+            'consent' => ['accepted'],
+            'plan' => ['required', 'in:premium'],
         ]);
 
-        // store/refresh pending signup
-        DB::table('users')->updateOrInsert(
-            ['email' => $data['email']],
+        $phoneUtil = \libphonenumber\PhoneNumberUtil::getInstance();
+        try {
+            $phone = $phoneUtil->parse($data['phone'], null);
+        } catch (\libphonenumber\NumberParseException) {
+            $phone = null;
+        }
+
+        if (! $phone || ! $phoneUtil->isValidNumber($phone)) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'phone' => 'Enter a valid international phone number.',
+            ]);
+        }
+
+        $data['phone'] = $phoneUtil->format($phone, \libphonenumber\PhoneNumberFormat::E164);
+
+        // Insert only new signups. An existing email is rejected by validation.
+        DB::table('users')->insert(
             [
-                'name' => $data['name'],
+                'email' => $data['email'],
+                'name' => $data['first_name'].' '.$data['last_name'],
+                'first_name' => $data['first_name'],
+                'last_name' => $data['last_name'],
+                'phone' => $data['phone'],
                 'display_name' => $data['display_name'],
                 'company_name' => $data['company_name'],
                 // Hash later upon finalization; keep temp salted hash or encrypted blob if you prefer.

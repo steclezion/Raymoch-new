@@ -13,6 +13,9 @@ use Carbon\Carbon;
 use App\Mail\OtpCodeMail;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Artisan;
+use libphonenumber\NumberParseException;
+use libphonenumber\PhoneNumberFormat;
+use libphonenumber\PhoneNumberUtil;
 
 class SignupController extends Controller
 {
@@ -145,17 +148,20 @@ class SignupController extends Controller
     {
         // API endpoint that the React page posts to
         $data = $request->validate([
-            'name'         => ['required', 'string', 'max:255'],
+            'first_name'   => ['required', 'string', 'max:100'],
+            'last_name'    => ['required', 'string', 'max:100'],
             'email'        => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')],
             'display_name' => ['required', 'string', 'max:80'],
-            'password'     => ['required', 'string', 'min:6'],
-            'consent'      => ['required', 'boolean'],
+            'password'     => $this->strongPasswordRule(),
+            'consent'      => ['accepted'],
             'plan'         => ['nullable', 'string'],
         ]);
 
         // create user
         $user = User::create([
-            'name'         => $data['name'],
+            'name'         => $data['first_name'].' '.$data['last_name'],
+            'first_name'   => $data['first_name'],
+            'last_name'    => $data['last_name'],
             'email'        => $data['email'],
             'display_name' => $data['display_name'],
             'password'     => Hash::make($data['password']),
@@ -182,41 +188,41 @@ class SignupController extends Controller
     public function sendOtp(Request $request)
     {
         $data = $request->validate([
-            'name'           => ['required', 'string', 'max:255'],
+            'first_name'     => ['required', 'string', 'max:100'],
+            'last_name'      => ['required', 'string', 'max:100'],
             'email'          => ['required', 'email', 'max:255', 'unique:users,email'],
             'display_name'   => ['required', 'string', 'max:80'],
             'password'       => $this->strongPasswordRule(),
-            'confirm_password' => ['required', 'same:password'],
-            'phone'          => ['required', 'string', 'max:40'],
+            'phone'          => ['required', 'string', 'regex:/^\+[1-9][0-9]{1,14}$/D'],
             'company_name'   => ['required', 'string', 'max:191'],
-            'consent'        => ['required', 'boolean'],
+            'consent'        => ['accepted'],
             'plan'           => ['nullable', 'string'],
         ]);
 
-        // 6-digit OTP
+        $phoneUtil = PhoneNumberUtil::getInstance();
+        try {
+            $phone = $phoneUtil->parse($data['phone'], null);
+        } catch (NumberParseException) {
+            $phone = null;
+        }
+
+        if (! $phone || ! $phoneUtil->isValidNumber($phone)) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'phone' => 'Enter a valid phone number with its international country code.',
+            ]);
+        }
+
+        $data['phone'] = $phoneUtil->format($phone, PhoneNumberFormat::E164);
+        $data['password_hash'] = Hash::make($data['password']);
+        unset($data['password']);
+
         $code = random_int(100000, 999999);
-        $key  = 'signup:otp:' . sha1($data['email']);
-
-
-        // store form payload and OTP for 5 minutes
+        $key = 'signup:otp:'.sha1($data['email']);
         Cache::put($key, [
             'payload' => $data,
-            'code'    => (string)$code,
+            'code' => (string) $code,
             'expires' => now()->addMinutes(5),
         ], now()->addMinutes(5));
-
-        // send via mail (use your Mailable if you prefer)
-        // Mail::raw("Your Raymoch verification code is: {$code}. It expires in 5 minutes.", function ($m) use ($data) {
-        //     $m->to($data['email'])->subject('Your Raymoch verification code');
-        // });
-
-        // store form payload and OTP for 5 minutes
-        Cache::put($key, [
-            'payload' => $data,
-            'code'    => (string)$code,
-            'expires' => now()->addMinutes(5),
-        ], now()->addMinutes(5));
-
         // ✅ send via designed HTML email
         Mail::to($data['email'])->send(new \App\Mail\RaymochOtpMail((string)$code, 5));
 
@@ -255,13 +261,15 @@ class SignupController extends Controller
         $trialDays = $isCompany ? 10 : 5;
 
         $user = User::create([
-            'name'          => $data['name'],
+            'name'          => $data['name'] ?? $data['first_name'].' '.$data['last_name'],
+            'first_name'    => $data['first_name'] ?? null,
+            'last_name'     => $data['last_name'] ?? null,
             'email'         => $data['email'],
             'display_name'  => $data['display_name'],
             'phone'         => $data['phone'],
             'company_name'  => $data['company_name'],
             'type_of_account' => 'basic',               // $0 basic
-            'password'      => Hash::make($data['password']),
+            'password'      => $data['password_hash'] ?? Hash::make($data['password']),
             'trial_ends_at' => now()->addDays($trialDays),
             'is_active'     => true,
         ]);
@@ -312,8 +320,14 @@ class SignupController extends Controller
         return [
             'required',
             'string',
-            'min:9',
-            'regex:/^(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{9,}$/',
+            'min:8',
+            'confirmed',
+            'regex:/^(?=.*[A-Z])(?=.*[0-9])(?=.*[^\p{L}\p{N}\s])/us',
+            static function (string $attribute, mixed $value, \Closure $fail): void {
+                if (is_string($value) && strlen($value) > 72) {
+                    $fail('The password must be 72 bytes or fewer.');
+                }
+            },
         ];
     }
 

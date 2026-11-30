@@ -12,49 +12,10 @@ import {
 } from "@stripe/react-stripe-js";
 
 import { Toaster, toast } from "sonner";
+import Tooltip from "@mui/material/Tooltip";
+import { ArrowLeft } from "lucide-react";
+import IndividualSignupForm, { validateIndividualSignup } from "./IndividualSignupForm.jsx";
 
-/* ================== Reusable Modal component ================== */
-function Modal({ title, open, onClose, children }) {
-    useEffect(() => {
-        const onEsc = (e) => {
-            if (e.key === "Escape") onClose?.();
-        };
-        if (open) document.addEventListener("keydown", onEsc);
-        return () => document.removeEventListener("keydown", onEsc);
-    }, [open, onClose]);
-
-    if (!open) return null;
-
-    return (
-        <div
-            className="modalOverlay"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="modal-title"
-        >
-            <div className="modalCard">
-                <div className="modalHead">
-                    <h3 id="modal-title">{title}</h3>
-                    <button
-                        className="modalClose"
-                        aria-label="Close"
-                        onClick={onClose}
-                    >
-                        ×
-                    </button>
-                </div>
-                <div className="modalBody">{children}</div>
-                <div className="modalFoot">
-                    <button className="cta subtle" onClick={onClose}>
-                        Close
-                    </button>
-                </div>
-            </div>
-        </div>
-    );
-}
-
-// Stripe publishable key must be set in your .env as VITE_STRIPE_PUBLISHABLE_KEY
 const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY);
 
 function PremiumForm({ routes }) {
@@ -67,7 +28,9 @@ function PremiumForm({ routes }) {
         "";
 
     const [values, setValues] = useState({
-        name: "",
+        first_name: "",
+        last_name: "",
+        phone: "",
         email: "",
         display_name: "",
         password: "",
@@ -81,18 +44,8 @@ function PremiumForm({ routes }) {
     const [step, setStep] = useState("form"); // form | otp | pay
 
     // Terms/Privacy modals
-    const [showTerms, setShowTerms] = useState(false);
-    const [showPrivacy, setShowPrivacy] = useState(false);
-
-    // Password reveal
-    const [showPass, setShowPass] = useState(false);
-    const [showPass2, setShowPass2] = useState(false);
-
-    // Email uniqueness
-    const [emailCheck, setEmailCheck] = useState({
-        checking: false,
-        taken: false,
-    });
+    const consentRef = useRef(null);
+    const [phoneCountry, setPhoneCountry] = useState("US");
 
     // OTP
     const [otp, setOtp] = useState(["", "", "", "", "", ""]);
@@ -124,95 +77,17 @@ function PremiumForm({ routes }) {
         if (step === "pay") {
             setBilling((s) => ({
                 ...s,
-                name: s.name || values.name,
+                name: s.name || `${values.first_name.trim()} ${values.last_name.trim()}`,
                 email: s.email || values.email,
             }));
         }
-    }, [step, values.name, values.email]);
+    }, [step, values.first_name, values.last_name, values.email]);
 
     const set = (k) => (e) => {
         const v = k === "consent" ? e.target.checked : e.target.value;
         setValues((s) => ({ ...s, [k]: v }));
     };
 
-    const strongPass = (s) =>
-        /^(?=.*[A-Z])(?=.*\d)(?=.*[ !"#$%&'()*+,\-./:;<=>?@[\\\]^_`{|}~]).{9,}$/.test(
-            s
-        );
-
-    const validate = () => {
-        if (!values.name.trim()) {
-            toast.error("Enter your full name.");
-            return false;
-        }
-        if (!/\S+@\S+\.\S+/.test(values.email.trim())) {
-            toast.error("Enter a valid email.");
-            return false;
-        }
-        if (!values.display_name.trim()) {
-            toast.error("Enter a display name.");
-            return false;
-        }
-        if (!values.password || !strongPass(values.password)) {
-            toast.error(
-                "Password must be ≥9 chars, include 1 uppercase, 1 number, and 1 special character."
-            );
-            return false;
-        }
-        if (values.password !== values.confirm_password) {
-            toast.error("Passwords do not match.");
-            return false;
-        }
-        if (!values.company_name.trim()) {
-            toast.error("Enter your company (or N/A).");
-            return false;
-        }
-        if (!values.consent) {
-            toast.error("You must agree to the Terms & Privacy.");
-            return false;
-        }
-        return true;
-    };
-
-    // Email uniqueness check (onBlur + pre-submit)
-    const checkEmail = async (email) => {
-        const em = (email || "").trim();
-        if (!em || !/\S+@\S+\.\S+/.test(em)) return false;
-
-        setEmailCheck({ checking: true, taken: false });
-
-        try {
-            const res = await fetch(
-                R.auth?.check_email ?? "/auth/check-email",
-                {
-                    method: "POST",
-                    headers: {
-                        "X-CSRF-TOKEN": csrf,
-                        Accept: "application/json",
-                        "Content-Type": "application/json",
-                    },
-                    credentials: "same-origin",
-                    body: JSON.stringify({ email: em }),
-                }
-            );
-
-            const json = await res.json().catch(() => ({}));
-            const taken = !!json?.taken; // { taken: true|false }
-            setEmailCheck({ checking: false, taken });
-
-            if (taken) {
-                toast.error(
-                    "This email is already registered. Please sign in or use another email."
-                );
-            }
-
-            return taken;
-        } catch {
-            setEmailCheck({ checking: false, taken: false });
-            toast.error("Could not verify email right now. Try again.");
-            return false;
-        }
-    };
 
     // Countdown for OTP
     useEffect(() => {
@@ -239,10 +114,8 @@ function PremiumForm({ routes }) {
     const sendOtp = async (e) => {
         e.preventDefault();
         if (busy) return;
-        if (!validate()) return;
-
-        const isTaken = await checkEmail(values.email);
-        if (isTaken) return;
+        const phone = validateIndividualSignup(values, phoneCountry, consentRef);
+        if (!phone) return;
 
         setBusy(true);
         try {
@@ -256,7 +129,13 @@ function PremiumForm({ routes }) {
                         "Content-Type": "application/json",
                     },
                     credentials: "same-origin",
-                    body: JSON.stringify({ ...values }),
+                    body: JSON.stringify({
+                        first_name: values.first_name.trim(), last_name: values.last_name.trim(),
+                        email: values.email.trim(), display_name: values.display_name.trim(),
+                        password: values.password, password_confirmation: values.confirm_password,
+                        phone, company_name: values.company_name.trim(), consent: values.consent,
+                        plan: "premium",
+                    }),
                 }
             );
 
@@ -283,13 +162,6 @@ function PremiumForm({ routes }) {
         }
     };
 
-    const triggerVerifyIfComplete = () => {
-        const code = otp.join("");
-        if (code.length === 6 && code.split("").every((d) => d !== "")) {
-            verifyOtp();
-        }
-    };
-
     // OTP behaviors
     const onOtpChange = (i) => (e) => {
         const val = e.target.value.replace(/\D/g, "").slice(0, 1);
@@ -298,7 +170,7 @@ function PremiumForm({ routes }) {
         setOtp(next);
 
         if (val && i < 5) otpRefs[i + 1]?.current?.focus();
-        if (i === 5 && val) setTimeout(triggerVerifyIfComplete, 0);
+        if (next.join("").length === 6) verifyOtp(next.join(""));
     };
 
     const onOtpKeyDown = (i) => (e) => {
@@ -320,7 +192,6 @@ function PremiumForm({ routes }) {
             e.preventDefault();
         }
 
-        if (i === 5) setTimeout(triggerVerifyIfComplete, 0);
     };
 
     const onOtpPaste = (e) => {
@@ -336,12 +207,12 @@ function PremiumForm({ routes }) {
 
         const idx = Math.min(5, pasted.length - 1);
         setTimeout(() => otpRefs[idx]?.current?.focus(), 10);
-        setTimeout(triggerVerifyIfComplete, 0);
+        if (pasted.length === 6) verifyOtp(pasted);
     };
 
     // ===== STEP 2 — verify OTP =====
-    const verifyOtp = async () => {
-        const code = otp.join("");
+    const verifyOtp = async (code = otp.join("")) => {
+        if (busy) return;
         if (code.length !== 6) {
             toast.error("Enter the 6-digit code.");
             return;
@@ -472,7 +343,7 @@ function PremiumForm({ routes }) {
                     },
                     credentials: "same-origin",
                     body: JSON.stringify({
-                        name: values.name,
+                        name: `${values.first_name.trim()} ${values.last_name.trim()}`,
                         email: values.email,
                         display_name: values.display_name,
                         company_name: values.company_name,
@@ -507,7 +378,7 @@ function PremiumForm({ routes }) {
     return (
         <>
             <style>{css}</style>
-            <style>{modalCss}</style>
+            
 
             <Header routes={R} />
 
@@ -520,269 +391,24 @@ function PremiumForm({ routes }) {
                 toastOptions={{ duration: 3500 }}
             />
 
-            <div className="page">
+            <div className="page sb-page">
                 <main>
                     <section className="card">
                         <div className="cardHeader">
                             <h1>Premium Account</h1>
-                            <button
-                                type="button"
-                                className="backBtn"
-                                onClick={() => window.history.back()}
-                            >
-                             Back
-                            </button>
+                            <Tooltip describeChild title="Return to the previous page.">
+                                <button type="button" className="sbBackButton" onClick={() => window.history.back()} aria-label="Go back">
+                                    <ArrowLeft size={22} aria-hidden="true" />
+                                </button>
+                            </Tooltip>
                         </div>
 
                         {step === "form" && (
-                            <form noValidate onSubmit={sendOtp}>
-                                <div className="row">
-                                    <div>
-                                        <label htmlFor="p-name">
-                                            Full name
-                                        </label>
-                                        <div className="inputWrap">
-                                            <input
-                                                id="p-name"
-                                                className="input"
-                                                value={values.name}
-                                                onChange={set("name")}
-                                                required
-                                            />
-                                        </div>
-                                    </div>
-
-                                    <div>
-                                        <label htmlFor="p-email">Email</label>
-                                        <div className="inputWrap">
-                                            <input
-                                                id="p-email"
-                                                className="input"
-                                                type="email"
-                                                value={values.email}
-                                                onChange={set("email")}
-                                                onBlur={() =>
-                                                    checkEmail(values.email)
-                                                }
-                                                required
-                                            />
-                                        </div>
-
-                                        {emailCheck.checking && (
-                                            <small className="muted">
-                                                Checking email…
-                                            </small>
-                                        )}
-                                        {emailCheck.taken && (
-                                            <small
-                                                style={{
-                                                    color: "#b91c1c",
-                                                    fontWeight: 700,
-                                                }}
-                                            >
-                                                Email already registered.
-                                            </small>
-                                        )}
-                                    </div>
-                                </div>
-
-                                <div className="row">
-                                    <div>
-                                        <label htmlFor="p-display">
-                                            Display name
-                                        </label>
-                                        <div className="inputWrap">
-                                            <input
-                                                id="p-display"
-                                                className="input"
-                                                value={values.display_name}
-                                                onChange={set("display_name")}
-                                                required
-                                            />
-                                        </div>
-                                    </div>
-
-                                    <div>
-                                        <label htmlFor="p-company">
-                                            Company
-                                        </label>
-                                        <div className="inputWrap">
-                                            <input
-                                                id="p-company"
-                                                className="input"
-                                                value={values.company_name}
-                                                onChange={set("company_name")}
-                                                required
-                                            />
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div className="row">
-                                    <div>
-                                        <label htmlFor="p-pass">Password</label>
-                                        <div className="inputWrap">
-                                            <input
-                                                id="p-pass"
-                                                className="input"
-                                                type={
-                                                    showPass
-                                                        ? "text"
-                                                        : "password"
-                                                }
-                                                value={values.password}
-                                                onChange={set("password")}
-                                                required
-                                            />
-                                            <button
-                                                type="button"
-                                                className="revealBtn"
-                                                aria-label={
-                                                    showPass
-                                                        ? "Hide password"
-                                                        : "Show password"
-                                                }
-                                                onClick={() =>
-                                                    setShowPass((v) => !v)
-                                                }
-                                                title={
-                                                    showPass
-                                                        ? "Hide password"
-                                                        : "Show password"
-                                                }
-                                            >
-                                                <svg
-                                                    width="22"
-                                                    height="22"
-                                                    viewBox="0 0 24 24"
-                                                    aria-hidden="true"
-                                                >
-                                                    <path
-                                                        d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12Z"
-                                                        fill="none"
-                                                        stroke="#334155"
-                                                        strokeWidth="1.5"
-                                                    />
-                                                    <circle
-                                                        cx="12"
-                                                        cy="12"
-                                                        r="3"
-                                                        fill="none"
-                                                        stroke="#334155"
-                                                        strokeWidth="1.5"
-                                                    />
-                                                </svg>
-                                            </button>
-                                        </div>
-                                    </div>
-
-                                    <div>
-                                        <label htmlFor="p-pass2">
-                                            Confirm password
-                                        </label>
-                                        <div className="inputWrap">
-                                            <input
-                                                id="p-pass2"
-                                                className="input"
-                                                type={
-                                                    showPass2
-                                                        ? "text"
-                                                        : "password"
-                                                }
-                                                value={values.confirm_password}
-                                                onChange={set(
-                                                    "confirm_password"
-                                                )}
-                                                required
-                                            />
-                                            <button
-                                                type="button"
-                                                className="revealBtn"
-                                                aria-label={
-                                                    showPass2
-                                                        ? "Hide password"
-                                                        : "Show password"
-                                                }
-                                                onClick={() =>
-                                                    setShowPass2((v) => !v)
-                                                }
-                                                title={
-                                                    showPass2
-                                                        ? "Hide password"
-                                                        : "Show password"
-                                                }
-                                            >
-                                                <svg
-                                                    width="22"
-                                                    height="22"
-                                                    viewBox="0 0 24 24"
-                                                    aria-hidden="true"
-                                                >
-                                                    <path
-                                                        d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12Z"
-                                                        fill="none"
-                                                        stroke="#334155"
-                                                        strokeWidth="1.5"
-                                                    />
-                                                    <circle
-                                                        cx="12"
-                                                        cy="12"
-                                                        r="3"
-                                                        fill="none"
-                                                        stroke="#334155"
-                                                        strokeWidth="1.5"
-                                                    />
-                                                </svg>
-                                            </button>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div className="consent">
-                                    <input
-                                        id="p-consent"
-                                        type="checkbox"
-                                        checked={values.consent}
-                                        onChange={set("consent")}
-                                    />
-                                    <label htmlFor="p-consent">
-                                        <strong>I agree</strong> to the{" "}
-                                        <a
-                                            href="#"
-                                            onClick={(e) => {
-                                                e.preventDefault();
-                                                setShowTerms(true);
-                                            }}
-                                        >
-                                            Terms
-                                        </a>{" "}
-                                        and{" "}
-                                        <a
-                                            href="#"
-                                            onClick={(e) => {
-                                                e.preventDefault();
-                                                setShowPrivacy(true);
-                                            }}
-                                        >
-                                            Privacy
-                                        </a>
-                                        .<br />
-                                        <small>
-                                            We’ll use your info to create a
-                                            premium account and send essential
-                                            updates.
-                                        </small>
-                                    </label>
-                                </div>
-
-                                <div className="actions">
-                                    <button className="cta" disabled={busy}>
-                                        {busy
-                                            ? "Sending Code…"
-                                            : "Continue (Send OTP)"}
-                                    </button>
-                                </div>
-                            </form>
+                            <IndividualSignupForm
+                                values={values} set={set} busy={busy} sendOtp={sendOtp}
+                                phoneCountry={phoneCountry} setPhoneCountry={setPhoneCountry}
+                                consentRef={consentRef} R={R} planLabel="Premium"
+                            />
                         )}
 
                         {step === "otp" && (
@@ -816,14 +442,18 @@ function PremiumForm({ routes }) {
                                             {mm}:{ss}
                                         </strong>
                                     </div>
-                                    <button
-                                        type="button"
-                                        className="cta ghost"
-                                        disabled={busy || countdown === 0}
-                                        onClick={verifyOtp}
-                                    >
-                                        {busy ? "Verifying…" : "Verify Code"}
-                                    </button>
+                                    <Tooltip describeChild title="Check your six-digit email code and continue to payment.">
+                                        <span className="sbActionTooltipTarget">
+                                            <button
+                                                type="button"
+                                                className="cta ghost"
+                                                disabled={busy || countdown === 0}
+                                                onClick={() => verifyOtp()}
+                                            >
+                                                {busy ? "Verifying…" : "Verify Code"}
+                                            </button>
+                                        </span>
+                                    </Tooltip>
                                 </div>
                             </div>
                         )}
@@ -955,16 +585,20 @@ function PremiumForm({ routes }) {
                                     className="actions"
                                     style={{ marginTop: 12 }}
                                 >
-                                    <button
-                                        type="button"
-                                        className="cta"
-                                        onClick={handlePay}
-                                        disabled={busy || !stripe}
-                                    >
-                                        {busy
-                                            ? "Processing…"
-                                            : "Pay $9.00 & Activate"}
-                                    </button>
+                                    <Tooltip describeChild title="Pay $9 to activate your Premium account.">
+                                        <span className="sbActionTooltipTarget">
+                                            <button
+                                                type="button"
+                                                className="cta"
+                                                onClick={handlePay}
+                                                disabled={busy || !stripe}
+                                            >
+                                                {busy
+                                                    ? "Processing…"
+                                                    : "Pay $9.00 & Activate"}
+                                            </button>
+                                        </span>
+                                    </Tooltip>
                                 </div>
                             </div>
                         )}
@@ -974,148 +608,6 @@ function PremiumForm({ routes }) {
                 <Footer routes={R} />
             </div>
 
-            {/* ======= Terms Modal ======= */}
-            <Modal
-                title="Terms of Service"
-                open={showTerms}
-                onClose={() => setShowTerms(false)}
-            >
-                <p>
-                    <strong>Effective:</strong> January 1, 2025
-                </p>
-                <h4>1) Acceptance of Terms</h4>
-                <p>
-                    By creating an account or using Raymoch, you agree to these
-                    Terms of Service. If you do not agree, you may not access or
-                    use the platform. We may update these Terms periodically;
-                    continued use after updates constitutes acceptance.
-                </p>
-                <h4>2) Accounts & Responsibilities</h4>
-                <ul>
-                    <li>
-                        Provide accurate registration information and keep
-                        credentials secure.
-                    </li>
-                    <li>
-                        You are responsible for all activity under your account.
-                    </li>
-                    <li>Misuse may result in suspension or termination.</li>
-                </ul>
-                <h4>3) Service Availability & Changes</h4>
-                <p>
-                    We aim for high availability but do not guarantee
-                    uninterrupted service. We may modify, suspend, or
-                    discontinue features at any time with or without notice.
-                </p>
-                <h4>4) Paid Plans, Billing & Taxes</h4>
-                <ul>
-                    <li>
-                        Billing is handled by our payment provider; taxes may
-                        apply based on your region.
-                    </li>
-                    <li>
-                        Failed or disputed charges may pause or terminate
-                        access.
-                    </li>
-                </ul>
-                <h4>5) Prohibited Conduct</h4>
-                <ul>
-                    <li>
-                        Reverse engineering, automated scraping, or attempting
-                        to bypass security controls.
-                    </li>
-                    <li>
-                        Uploading malicious code or content that violates law or
-                        third-party rights.
-                    </li>
-                </ul>
-                <h4>6) Intellectual Property</h4>
-                <p>
-                    The Raymoch name, logos, and platform content are protected
-                    by copyright, trademark, and other laws. You receive a
-                    limited, non-exclusive, non-transferable license to use the
-                    platform as intended.
-                </p>
-                <h4>7) Limitation of Liability</h4>
-                <p>
-                    To the fullest extent permitted by law, Raymoch is not
-                    liable for indirect, incidental, special, consequential, or
-                    exemplary damages. Your exclusive remedy is to stop using
-                    the service.
-                </p>
-                <h4>8) Governing Law</h4>
-                <p>
-                    These Terms are governed by the laws of California, USA,
-                    without regard to conflict-of-law rules.
-                </p>
-            </Modal>
-
-            {/* ======= Privacy Modal ======= */}
-            <Modal
-                title="Privacy Policy"
-                open={showPrivacy}
-                onClose={() => setShowPrivacy(false)}
-            >
-                <p>
-                    <strong>Effective:</strong> January 1, 2025
-                </p>
-                <h4>1) Data We Collect</h4>
-                <ul>
-                    <li>
-                        Account data: name, email, display name, company;
-                        password stored using strong hashing.
-                    </li>
-                    <li>
-                        Usage & device data (e.g., browser type, IP, timestamps)
-                        to improve reliability and security.
-                    </li>
-                    <li>
-                        Payment data is processed by our provider; we do not
-                        store full card numbers.
-                    </li>
-                </ul>
-                <h4>2) How We Use Data</h4>
-                <ul>
-                    <li>
-                        Create and maintain your account, authenticate access,
-                        and deliver features.
-                    </li>
-                    <li>
-                        Send transactional notices (verifications, receipts,
-                        security alerts).
-                    </li>
-                    <li>
-                        Monitor platform health, prevent abuse, and comply with
-                        legal obligations.
-                    </li>
-                </ul>
-                <h4>3) Sharing</h4>
-                <p>
-                    We don’t sell or rent personal data. We share with service
-                    providers (cloud hosting, email delivery, payments) under
-                    contractual safeguards and only as needed to provide the
-                    service.
-                </p>
-                <h4>4) Security & Retention</h4>
-                <p>
-                    We apply technical and organizational controls, store
-                    passwords using strong hashing, and retain data only as long
-                    as necessary for the stated purposes or legal requirements.
-                </p>
-                <h4>5) Your Rights</h4>
-                <ul>
-                    <li>
-                        Access, correct, export, or delete your personal data
-                        (subject to applicable law).
-                    </li>
-                    <li>
-                        Contact:{" "}
-                        <a href="mailto:support@raymoch.com">
-                            support@raymoch.com
-                        </a>
-                    </li>
-                </ul>
-            </Modal>
         </>
     );
 }
@@ -1339,125 +831,3 @@ button.cta.ghost{ background:#f5f8ff; color:#041b64; border:1px solid #d9e1ff; }
 `;
 
 /* ================== INLINE CSS (modal styles) ================== */
-const modalCss = `
-.modalOverlay{
-  position:fixed;
-  inset:0;
-  background:rgba(15,23,42,.55);
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  z-index:9999;
-}
-.modalCard{
-  width:min(860px, calc(100% - 28px));
-  background:#fff;
-  border-radius:16px;
-  border:1px solid #e8e8ee;
-  box-shadow:0 18px 40px rgba(2,6,23,.22);
-  overflow:hidden;
-  display:flex;
-  flex-direction:column;
-  max-height:86vh;
-}
-.modalHead{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  padding:14px 16px;
-  border-bottom:1px solid #eef0f6;
-  background:#f9fafb;
-}
-.modalHead h3{
-  margin:0;
-  font-size:1.05rem;
-  font-weight:800;
-  color:#041b64;
-}
-.modalClose{
-  background:transparent;
-  border:0;
-  font-size:22px;
-  line-height:1;
-  cursor:pointer;
-  color:#0f172a;
-  border-radius:10px;
-  padding:4px 8px;
-}
-.modalClose:hover{ background:#eef2ff; }
-.modalBody{
-  padding:18px;
-  overflow:auto;
-  color:#0f172a;
-  line-height:1.55;
-}
-.modalBody h4{ margin:16px 0 8px; font-size:1.02rem; color:#041b64; }
-.modalBody p{ margin:6px 0 10px; color:#334155; }
-.modalBody ul{ padding-left:18px; margin:6px 0 12px; }
-.modalBody li{ margin:6px 0; color:#334155; }
-.modalFoot{
-  padding:12px 16px;
-  border-top:1px solid #eef0f6;
-  display:flex;
-  justify-content:flex-end;
-  gap:10px;
-  background:#fff;
-}
-.modalFoot .cta.subtle{
-  background:#f5f8ff;
-  color:#041b64;
-  border:1px solid #d9e1ff;
-  border-radius:10px;
-  padding:10px 14px;
-  font-weight:700;
-  cursor:pointer;
-}
-  /* ===== Card hover control (override any global hover styles) ===== */
-
-/* 1) Disable any "blue overlay / transform" hover coming from other CSS */
-.card:hover{
-  background: var(--card) !important;
-  color: inherit !important;
-  transform: none !important;
-  filter: none !important;
-  outline: none !important;
-}
-
-/* If some CSS is using focus-within to highlight the whole card */
-.card:focus-within{
-  background: var(--card) !important;
-  outline: none !important;
-}
-
-/* 2) Optional: make hover subtle (ONLY border + shadow, not blue fill) */
-.card{
-  transition: box-shadow .2s ease, border-color .2s ease;
-}
-
-.card:hover{
-  border-color: #d9e1ff !important;
-  box-shadow: 0 10px 28px rgba(10,42,107,.10) !important;
-}
-
-  /* Footer */
-.ft{
-  margin-top: auto;
-  background: var(--footer-bg);
-  color:#cbd5e1;
-  font-size:.9rem;
-  padding:12px 24px;
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  border-top:1px solid #1f2937;
-  flex-shrink:0;
-}
-
-.ft a{ color:#cbd5e1; margin-left:14px; text-decoration:none; }
-.ft a:hover{ text-decoration:underline; }
-
-@media (max-width:600px){
-  .ft{ flex-direction:column; text-align:center; gap:6px; }
-}
-
-`;

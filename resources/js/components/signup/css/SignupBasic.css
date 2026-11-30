@@ -14,7 +14,45 @@
 
 .sb-page * {
     box-sizing: border-box;
-    font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-family: var(--font-family-sans, Inter, system-ui, sans-serif);
+}
+
+.sbPasswordLabel {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.sbPasswordHint {
+    display: inline-grid;
+    place-items: center;
+    padding: 2px;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: #475569;
+    cursor: help;
+}
+
+.sbPasswordHint:focus-visible { outline: 2px solid currentColor; }
+
+.sbActionTooltipTarget { display: inline-flex; }
+.sbActionTooltipTarget > button { width: 100%; }
+.sbActionTooltipTarget > button:disabled { pointer-events: none; }
+
+.sbForm .input[aria-invalid="true"] {
+    border: 2px solid #b42318;
+}
+
+.sbForm .input[aria-invalid="true"]:focus {
+    box-shadow: 0 0 0 3px rgba(180, 35, 24, .15);
+}
+
+.sbFieldError {
+    margin: 0;
+    color: #b42318;
+    font-size: .82rem;
+    line-height: 1.4;
 }
 
 .page {
@@ -50,6 +88,22 @@
     gap: 14px;
     margin-bottom: 18px;
 }
+
+.sbBackButton {
+    display: inline-grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    flex: 0 0 auto;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: #063122;
+    cursor: pointer;
+}
+
+.sbBackButton:hover { background: rgba(6, 49, 34, .08); }
+.sbBackButton:focus-visible { outline: 2px solid currentColor; }
 
 .cardHeader h1 {
     font-size: 1.9rem;
@@ -182,6 +236,79 @@
 }
 
 /* actions */
+.sbConsent {
+    gap: 12px;
+    padding: 14px 16px;
+    border: 1px solid #dfd2c3;
+    border-radius: 14px;
+    background: #fffdf9;
+    color: #271b15;
+}
+.sbConsent input {
+    flex: 0 0 auto;
+    width: 21px;
+    height: 21px;
+    margin: 0;
+    accent-color: #5b3825;
+    cursor: pointer;
+}
+.sbConsent label { font-size: .92rem; font-weight: 750; cursor: pointer; }
+.sbConsent p { margin: 5px 0 8px; color: #746b64; font-size: .83rem; line-height: 1.55; }
+.sbConsentLinks { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.sbConsentLinks button {
+    padding: 4px 0;
+    border: 0;
+    background: transparent;
+    color: #5b3825;
+    font-size: .83rem;
+    font-weight: 750;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+}
+.sbConsent :is(input, button):focus-visible,
+.sbPolicyDialog :is(button, a):focus-visible { outline: 2px solid #9c6648; outline-offset: 3px; }
+.MuiDialog-paper.sbPolicyDialog {
+    margin: 16px;
+    width: calc(100% - 32px);
+    max-height: calc(100dvh - 32px);
+    border: 1px solid #ded2c3;
+    border-radius: 18px;
+    background: #fbf8f3;
+    color: #2f2925;
+    font-family: var(--font-family-sans, Inter, system-ui, sans-serif);
+    box-shadow: 0 28px 80px rgba(42, 28, 18, .24);
+}
+.sbPolicyHeader {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: clamp(14px, 4vw, 22px);
+    background: linear-gradient(135deg, #fbf8f3, #f2eadf);
+}
+.sbPolicyHeader p { margin: 0 0 3px; color: #746b64; font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.sbPolicyHeader h2 { margin: 0; color: #5b3825; font-size: 1.25rem; line-height: 1.25; }
+.sbPolicyIcon, .sbPolicyClose {
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+    width: 40px;
+    height: 40px;
+    border: 1px solid #ded2c3;
+    color: #5b3825;
+    background: #fffdf9;
+}
+.sbPolicyIcon { border-radius: 12px; }
+.sbPolicyClose { margin-left: auto; border-radius: 50%; cursor: pointer; }
+.sbPolicyClose:hover { background: #f4e8d6; }
+.sbPolicyDialog .sbPolicyBody { padding: 4px clamp(14px, 4vw, 22px); border-color: #ebe2d7; }
+.sbPolicyBody section { padding: 13px 0; }
+.sbPolicyBody section + section { border-top: 1px solid #eee7de; }
+.sbPolicyBody h3 { margin: 0 0 4px; color: #5b3825; font-size: .83rem; font-weight: 750; }
+.sbPolicyBody p { margin: 0; font-size: .9rem; line-height: 1.6; text-align: start; }
+.sbPolicyFooter { display: flex; justify-content: flex-end; padding: 13px clamp(14px, 4vw, 22px); }
+.sbPolicyFooter a { display: inline-flex; align-items: center; gap: 6px; color: #5b3825; font-size: .83rem; font-weight: 750; }
+
 .actions {
     display: flex;
     gap: 12px;

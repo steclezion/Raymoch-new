@@ -52,13 +52,12 @@ export default function PricingBasic({ routes = {} }) {
               primaryHref={`${basicCreate}?plan=basic`}
               primaryLabel="Continue with Basic"
               backHref={signupIndex}
-              backLabel="Back"
             />
 
             <PlanCard
               id="premium"
               title="Premium"
-              badge="Most popular"
+              badge="Most Popular"
               price="$9"
               per="per user"
               desc="Richer signals and more room to grow. Best for active users."
@@ -71,7 +70,6 @@ export default function PricingBasic({ routes = {} }) {
               primaryHref={`${premiumCreate}?plan=premium`}
               primaryLabel="Continue with Premium"
               backHref={signupIndex}
-              backLabel="Back"
             />
           </section>
         </div>
@@ -139,25 +137,25 @@ html,body{height:100%}
   border-color:#c9d4ff;
   box-shadow:0 0 0 3px rgba(33,59,177,.15)
 }
-.plan h2{font-size:1.35rem;font-weight:900;display:flex;align-items:center;gap:10px}
+.plan h2{font-size:1.35rem;font-weight:900;display:flex;align-items:center;flex-wrap:wrap;gap:8px}
 .price{display:flex;align-items:baseline;gap:8px;margin:10px 0 8px}
 .price strong{font-size:1.9rem}
 .price span{opacity:.85}
 .price em{font-style:normal;font-size:.9rem;opacity:.8}
 .desc{color:var(--muted);margin:6px 0 14px}
-.badge{
-  display:inline-block;
-  background:#f5f8ff;
-  border:1px solid #dbe4ff;
-  color:#041b64;
+.plan .badge{
+  display:inline-flex;
+  align-items:center;
+  background:#e9f1ea;
+  border:1px solid #cbdccd;
+  color:#345543;
   border-radius:999px;
-  padding:6px 10px;
-  font-weight:800;
-  font-size:.85rem
+  padding:3px 8px;
+  font-weight:750;
+  font-size:.68rem;
+  line-height:1.25;
+  white-space:nowrap
 }
-.features{margin-top:6px;display:grid;gap:10px}
-.features li{list-style:none;display:flex;gap:10px;align-items:flex-start;color:#162033}
-.features li:before{content:"✓";font-weight:900}
 
 .actions{margin-top:auto;display:flex;gap:10px;flex-wrap:wrap}
 a.primary{
@@ -170,17 +168,20 @@ a.primary{
   font-weight:900
 }
 a.primary:hover{filter:brightness(1.02)}
-a.back{
-  display:inline-block;
+.plan a.back{
+  display:inline-grid;
+  place-items:center;
+  flex:0 0 44px;
+  width:44px;
+  min-height:44px;
   text-decoration:none;
-  border:1px solid #d9e1ff;
-  background:#f5f8ff;
-  color:#0a1f44;
-  padding:12px 14px;
+  border:1px solid #dfd2c3;
+  background:#fffdf9;
+  color:#5b3825;
   border-radius:12px;
-  font-weight:800
 }
-a.back:hover{background:#eef3ff;border-color:#c9d4ff}
+.plan a.back:hover{background:#f4e8d6;border-color:#ccb79e}
+.plan a.back:focus-visible{outline:2px solid #9c6648;outline-offset:2px}
 
 /* Footer */
 .ft{

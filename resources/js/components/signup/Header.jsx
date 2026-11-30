@@ -1,5 +1,6 @@
 // resources/js/components/layout/Header.jsx
 import React, { useEffect, useRef, useState } from "react";
+import Tooltip from "@mui/material/Tooltip";
 import "./css/signup-coherence.css";
 
 export default function Header({ routes: routesProp, homeHref }) {
@@ -63,28 +64,30 @@ export default function Header({ routes: routesProp, homeHref }) {
           <span>Raymoch</span>
         </a>
 
-        <button
-          className="iconbtn"
-          ref={btnRef}
-          aria-haspopup="menu"
-          aria-expanded={open}
-          aria-controls="userMenu"
-          aria-label="Account menu"
-          onClick={() => setOpen((v) => !v)}
-          type="button"
-        >
-          <svg width="24" height="24" viewBox="0 0 48 28" aria-hidden="true" focusable="false">
-            <g transform="translate(0,2)" stroke="currentColor" fill="none" strokeWidth="2">
-              <circle cx="12" cy="8" r="5" />
-              <path d="M4 22c0-5 5-8 8-8s8 3 8 8" strokeLinecap="round" />
-            </g>
-            <g transform="translate(26,5)" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-              <line x1="0" y1="3" x2="18" y2="3" />
-              <line x1="0" y1="9" x2="18" y2="9" />
-              <line x1="0" y1="15" x2="18" y2="15" />
-            </g>
-          </svg>
-        </button>
+        <Tooltip describeChild title={open ? "Close the account menu." : "Open the account menu for login, signup, and the free trial."}>
+            <button
+              className="iconbtn"
+              ref={btnRef}
+              aria-haspopup="menu"
+              aria-expanded={open}
+              aria-controls="userMenu"
+              aria-label="Account menu"
+              onClick={() => setOpen((v) => !v)}
+              type="button"
+            >
+              <svg width="24" height="24" viewBox="0 0 48 28" aria-hidden="true" focusable="false">
+                <g transform="translate(0,2)" stroke="currentColor" fill="none" strokeWidth="2">
+                  <circle cx="12" cy="8" r="5" />
+                  <path d="M4 22c0-5 5-8 8-8s8 3 8 8" strokeLinecap="round" />
+                </g>
+                <g transform="translate(26,5)" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                  <line x1="0" y1="3" x2="18" y2="3" />
+                  <line x1="0" y1="9" x2="18" y2="9" />
+                  <line x1="0" y1="15" x2="18" y2="15" />
+                </g>
+              </svg>
+            </button>
+        </Tooltip>
 
         <nav
           className="menu"

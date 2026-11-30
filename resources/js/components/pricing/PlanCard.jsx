@@ -1,4 +1,7 @@
 import React from "react";
+import { ArrowLeft } from "lucide-react";
+import Tooltip from "@mui/material/Tooltip";
+import PlanFeatures from "./PlanFeatures.jsx";
 
 export default function PlanCard({
   id,
@@ -11,7 +14,6 @@ export default function PlanCard({
   primaryHref,
   primaryLabel = "Continue",
   backHref,
-  backLabel = "Back",
   selected = false,
 }) {
   return (
@@ -28,13 +30,15 @@ export default function PlanCard({
 
       <p className="desc">{desc}</p>
 
-      <ul className="features" aria-label="Included">
-        {features.map((f, i) => <li key={i}>{f}</li>)}
-      </ul>
+      <PlanFeatures features={features} />
 
       <div className="actions">
+        <Tooltip describeChild title="Return to account type selection.">
+          <a className="back" href={backHref} aria-label="Back to account type selection">
+            <ArrowLeft size={20} aria-hidden="true" />
+          </a>
+        </Tooltip>
         <a className="primary" href={primaryHref}>{primaryLabel}</a>
-        <a className="back"  href={backHref}>{backLabel}</a>
       </div>
     </article>
   );

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import PlanFeatures from "../pricing/PlanFeatures.jsx";
 
 export default function PlanCard({
   title,
@@ -7,29 +8,18 @@ export default function PlanCard({
   unitNote,
   description,
   features = [],
-  ctaHref,
+  loading,
+  disabled,
+  onCreate,
 }) {
-  const [loading, setLoading] = useState(false);
   const [progress, setProgress] = useState(0);
 
   useEffect(() => {
-    if (loading) {
-      const timer = setInterval(() => {
-        setProgress((prev) => {
-          const next = prev + 4;
-          if (next >= 100) {
-            clearInterval(timer);
-            // Simulate page load or redirect
-            setTimeout(() => {
-              window.location.href = ctaHref;
-            }, 300);
-          }
-          return next;
-        });
-      }, 80);
-      return () => clearInterval(timer);
-    }
-  }, [loading, ctaHref]);
+    if (!loading) return;
+    setProgress(0);
+    const timer = window.setInterval(() => setProgress((value) => Math.min(value + 4, 100)), 80);
+    return () => window.clearInterval(timer);
+  }, [loading]);
 
   return (
     <article className="card" aria-labelledby={`h-${title}`}>
@@ -44,11 +34,7 @@ export default function PlanCard({
 
         <p>{description}</p>
 
-        <ul className="features" aria-label="Benefits">
-          {features.map((f, i) => (
-            <li key={i}>{f}</li>
-          ))}
-        </ul>
+        <PlanFeatures features={features} />
 
         <div className="spacer">
           {loading && (
@@ -90,22 +76,16 @@ export default function PlanCard({
       <div className="planbar" aria-label="Choose a plan">
          
         <button
+          type="button"
           className="primary"
-          disabled={loading}
-          onClick={(e) => {
-            e.preventDefault();
-            if (!loading) {
-              setLoading(true);
-              setProgress(0);
-            }
-          }}
+          disabled={disabled}
+          onClick={onCreate}
           style={{
-            opacity: loading ? 0.6 : 1,
-            cursor: loading ? "not-allowed" : "pointer",
+            opacity: disabled ? 0.6 : 1,
+            cursor: disabled ? "not-allowed" : "pointer",
           }}
         >
-          <a className="primary" href={ctaHref}>
-          {loading ? "Loading..." : "Create"}</a>
+          {loading ? "Loading..." : "Create"}
         </button>
       </div>
     </article>

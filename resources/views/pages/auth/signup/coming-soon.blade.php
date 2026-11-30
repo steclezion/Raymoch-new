@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Raymoch account registration launches October 30, 2026.">
   <title>Raymoch • Signup Coming Soon</title>
-  <link rel="icon" href="{{ asset('images/logo_preview_exact.svg') }}" type="image/svg+xml">
+  @include('partials.site-favicon')
   <style>
     :root{color-scheme:light;--ink:#382116;--brown:#5b3825;--cream:#f7f2ea;--line:#ded2c3;--muted:#776c64}
     *{box-sizing:border-box}
