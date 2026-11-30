@@ -104,28 +104,6 @@ async function postCompanyInsight(companyId, action, data, signal) {
   return result;
 }
 
-const VERIFIED_DIALOG_COLORS = new Map([
-  ["#5b3825", "#315b43"],
-  ["#271b15", "#203c2d"],
-  ["#f4e8d6", "#dcebdc"],
-  ["#e6d1bb", "#b3cfb9"],
-  ["#fbf8f3", "#edf6ef"],
-  ["#382116", "#253d2d"],
-  ["#fffdfa", "#f3faf4"],
-  ["#6f452e", "#315b43"],
-  ["#eef0f6", "#d1e4d4"],
-  ["#dfd2c3", "#c0d7c5"],
-  ["#fffdf9", "#f5fbf6"],
-  ["#f5efe6", "#e4f0e6"],
-  ["#9c6648", "#578466"],
-  ["#746b64", "#516a57"],
-  ["#f7f2ea", "#e7f2e9"],
-  ["#ffffff", "#f8fcf9"],
-  ["#e5e7eb", "#d3e4d6"],
-  ["rgba(156,102,72,.08)", "rgba(49,91,67,.10)"],
-  ["rgba(56,33,22,0.22)", "rgba(28,61,39,0.22)"],
-  ["rgba(56,33,22,.12)", "rgba(28,61,39,.12)"],
-]);
 
 const REACTIONS = {
   marked: { label: "Mark information", icon: CheckCircleOutlineIcon, bg: "#f4e8d6", ink: "#5b3825" },
@@ -974,8 +952,6 @@ export default function CompanyDetailDialog({ open, onClose, company }) {
     .map((status) => String(status ?? "").trim())
     .find(Boolean) || (company?.verified ? "Verified" : "");
   const [VerificationIcon, verificationLabel, verificationColor] = companyVerificationBadge(verificationStatus);
-  const verifiedDialog = verificationStatus.toLowerCase() === "verified";
-  const dialogColor = (color) => verifiedDialog ? (VERIFIED_DIALOG_COLORS.get(color) ?? color) : color;
 
   return (
     <>
@@ -987,21 +963,20 @@ export default function CompanyDetailDialog({ open, onClose, company }) {
         fullScreen={isMobile}
         TransitionComponent={DialogTransition}
         PaperProps={{
-          className: verifiedDialog ? "company-detail--verified" : undefined,
           sx: {
             borderRadius: isMobile ? 0 : 5,
             fontFamily: "var(--font-family-sans, Inter, system-ui, sans-serif)",
             "& .MuiTypography-body1, & .MuiTypography-body2": { fontSize: ".92rem", lineHeight: 1.65 },
             "& .MuiTypography-caption": { fontSize: ".77rem" },
             "& .MuiButton-root": { fontSize: ".79rem" },
-            "& .MuiButton-containedPrimary": { bgcolor: dialogColor("#5b3825"), "&:hover": { bgcolor: dialogColor("#271b15") } },
-            "& .MuiChip-colorPrimary": { bgcolor: dialogColor("#f4e8d6"), color: dialogColor("#5b3825") },
-            "& .MuiIconButton-colorPrimary, & .MuiButton-textPrimary, & .MuiButton-outlinedPrimary": { color: dialogColor("#5b3825") },
+            "& .MuiButton-containedPrimary": { bgcolor: "#5b3825", "&:hover": { bgcolor: "#271b15" } },
+            "& .MuiChip-colorPrimary": { bgcolor: "#f4e8d6", color: "#5b3825" },
+            "& .MuiIconButton-colorPrimary, & .MuiButton-textPrimary, & .MuiButton-outlinedPrimary": { color: "#5b3825" },
             overflow: "hidden",
-            border: `1px solid ${dialogColor("#e6d1bb")}`,
-            boxShadow: `0 18px 45px ${dialogColor("rgba(56,33,22,0.22)")}`,
-            backgroundColor: dialogColor("#fbf8f3"),
-            color: dialogColor("#382116"),
+            border: "1px solid #e6d1bb",
+            boxShadow: "0 18px 45px rgba(56,33,22,0.22)",
+            backgroundColor: "#fbf8f3",
+            color: "#382116",
             width: "100%",
             ...(isMobile
               ? { height: "100%", maxHeight: "100%" }
@@ -1031,11 +1006,11 @@ export default function CompanyDetailDialog({ open, onClose, company }) {
               top: 10,
               right: 10,
               zIndex: 20,
-              bgcolor: dialogColor("#fffdfa"),
-              color: dialogColor("#6f452e"),
+              bgcolor: "#fffdfa",
+              color: "#6f452e",
               backdropFilter: "blur(4px)",
               boxShadow: "0 2px 6px rgba(0,0,0,0.15)",
-              "&:hover": { bgcolor: dialogColor("#f4e8d6") },
+              "&:hover": { bgcolor: "#f4e8d6" },
             }}
             size="small"
           >
@@ -1050,13 +1025,13 @@ export default function CompanyDetailDialog({ open, onClose, company }) {
                 pl: { xs: 2, sm: 3 },
                 pr: 6,
                 py: { xs: 1.5, sm: 2 },
-                borderBottom: `1px solid ${dialogColor("#eef0f6")}`,
+                borderBottom: "1px solid #eef0f6",
                 display: "flex",
                 flexDirection: { xs: "column", sm: "row" },
                 alignItems: { xs: "flex-start", sm: "center" },
                 justifyContent: "space-between",
                 rowGap: 1,
-                background: dialogColor("#fffdfa"),
+                background: "#fffdfa",
                 flexShrink: 0,
               }}
             >
@@ -1109,9 +1084,9 @@ export default function CompanyDetailDialog({ open, onClose, company }) {
                           onClick={(event) => handleInfoReactionClick(key, event)}
                           sx={{
                             border: "1px solid",
-                            borderColor: saved || expanded ? ink : dialogColor("#dfd2c3"),
+                            borderColor: saved || expanded ? ink : "#dfd2c3",
                             color: ink,
-                            bgcolor: saved || expanded ? bg : dialogColor("#fffdf9"),
+                            bgcolor: saved || expanded ? bg : "#fffdf9",
                             transition: "transform 150ms ease, background-color 150ms ease",
                             "&:hover": { bgcolor: bg },
                             "&:active": { transform: "scale(.93)" },
@@ -1140,7 +1115,7 @@ export default function CompanyDetailDialog({ open, onClose, company }) {
                 borderRadius: "20px",
                 bgcolor: reaction?.bg,
                 color: reaction?.ink,
-                border: `1px solid ${dialogColor("#dfd2c3")}`,
+                border: "1px solid #dfd2c3",
                 boxShadow: "0 14px 40px rgba(56,33,22,.20)",
               } } }}
             >
@@ -1156,13 +1131,13 @@ export default function CompanyDetailDialog({ open, onClose, company }) {
                   disabled={infoCommentLoading}
                   error={Boolean(infoCommentError)} helperText={infoCommentError}
                   slotProps={{ htmlInput: { maxLength: 2000 } }}
-                  sx={{ "& .MuiInputBase-root": { bgcolor: dialogColor("#fffdf9"), borderRadius: 2 } }}
+                  sx={{ "& .MuiInputBase-root": { bgcolor: "#fffdf9", borderRadius: 2 } }}
                 />
                 <Stack direction="row" spacing={1} justifyContent="flex-end" sx={{ mt: 1.5 }}>
                   <Button size="small" onClick={() => setInfoAnchor(null)} disabled={infoCommentLoading} sx={{ color: "inherit", textTransform: "none" }}>Cancel</Button>
                   <Button type="submit" size="small" variant="contained"
                     disabled={infoCommentLoading || !infoCommentText.trim() || infoCommentText.trim() === savedComments[infoReaction]}
-                    sx={{ borderRadius: 999, bgcolor: dialogColor("#5b3825"), textTransform: "none", "&:hover": { bgcolor: dialogColor("#271b15") } }}>
+                    sx={{ borderRadius: 999, bgcolor: "#5b3825", textTransform: "none", "&:hover": { bgcolor: "#271b15" } }}>
                     {infoCommentLoading ? "Saving…" : "Save comment"}
                   </Button>
                 </Stack>
@@ -1181,17 +1156,17 @@ export default function CompanyDetailDialog({ open, onClose, company }) {
               scrollButtons={false}
               sx={{
                 px: { xs: 1.5, sm: 3 },
-                bgcolor: dialogColor("#fffdf9"),
-                borderBottom: `1px solid ${dialogColor("#dfd2c3")}`,
-                "& .MuiTabs-scroller": { scrollbarWidth: "thin", scrollbarColor: `${dialogColor("#9c6648")} ${dialogColor("#f5efe6")}` },
+                bgcolor: "#fffdf9",
+                borderBottom: "1px solid #dfd2c3",
+                "& .MuiTabs-scroller": { scrollbarWidth: "thin", scrollbarColor: "#9c6648 #f5efe6" },
                 "& .MuiTabs-list": { gap: 0.5, py: 0.75, position: "relative", zIndex: 1 },
                 "& .MuiTabs-indicator": {
                   top: 6,
                   bottom: 6,
                   height: "auto",
                   borderRadius: 999,
-                  bgcolor: dialogColor("#f4e8d6"),
-                  boxShadow: `inset 0 0 0 1px ${dialogColor("#dfd2c3")}, 0 1px 2px ${dialogColor("rgba(56,33,22,.12)")}`,
+                  bgcolor: "#f4e8d6",
+                  boxShadow: "inset 0 0 0 1px #dfd2c3, 0 1px 2px rgba(56,33,22,.12)",
                   pointerEvents: "none",
                   "@media (prefers-reduced-motion: reduce)": { transition: "none" },
                 },
@@ -1203,10 +1178,10 @@ export default function CompanyDetailDialog({ open, onClose, company }) {
                   fontWeight: 750,
                   textTransform: "none",
                   whiteSpace: "nowrap",
-                  color: dialogColor("#746b64"),
-                  "&:hover": { bgcolor: dialogColor("rgba(156,102,72,.08)") },
-                  "&.Mui-focusVisible": { outline: `2px solid ${dialogColor("#9c6648")}`, outlineOffset: -3 },
-                  "&.Mui-selected": { color: dialogColor("#271b15") },
+                  color: "#746b64",
+                  "&:hover": { bgcolor: "rgba(156,102,72,.08)" },
+                  "&.Mui-focusVisible": { outline: "2px solid #9c6648", outlineOffset: -3 },
+                  "&.Mui-selected": { color: "#271b15" },
                 },
               }}
             >
@@ -1227,7 +1202,7 @@ export default function CompanyDetailDialog({ open, onClose, company }) {
           <Box
             sx={{
               p: activeTab === "ai-insight" ? { xs: 1, sm: 2 } : { xs: 1.5, sm: 3 },
-              bgcolor: dialogColor("#f7f2ea"),
+              bgcolor: "#f7f2ea",
               flex: "1 1 0",
               minHeight: 0,
               minWidth: 0,
@@ -1279,7 +1254,7 @@ export default function CompanyDetailDialog({ open, onClose, company }) {
                     sx={{
                       flex: { md: 2 },
                       minWidth: 0,
-                      bgcolor: dialogColor("#ffffff"),
+                      bgcolor: "#ffffff",
                       borderRadius: 3,
                       p: 2.2,
                       boxShadow: "0 10px 30px rgba(17,24,39,.06)",
@@ -1333,7 +1308,7 @@ export default function CompanyDetailDialog({ open, onClose, company }) {
                     sx={{
                       flex: { md: 1.3 },
                       minWidth: 0,
-                      bgcolor: dialogColor("#ffffff"),
+                      bgcolor: "#ffffff",
                       borderRadius: 3,
                       p: 2.2,
                       boxShadow: "0 10px 30px rgba(17,24,39,.06)",
@@ -1413,16 +1388,16 @@ export default function CompanyDetailDialog({ open, onClose, company }) {
                           sx={{
                             fontFamily: "var(--font-family-sans, Inter, system-ui, sans-serif)",
                             fontSize: ".92rem",
-                            color: dialogColor("#271b15"),
-                            bgcolor: dialogColor("#fffdf9"),
-                            borderColor: dialogColor("#dfd2c3"),
+                            color: "#271b15",
+                            bgcolor: "#fffdf9",
+                            borderColor: "#dfd2c3",
                             borderRadius: 2,
-                            "& .MuiDataGrid-columnHeader, & .MuiDataGrid-filler": { bgcolor: dialogColor("#f5efe6") },
+                            "& .MuiDataGrid-columnHeader, & .MuiDataGrid-filler": { bgcolor: "#f5efe6" },
                             "& .MuiDataGrid-columnHeaderTitle": { fontSize: ".79rem", fontWeight: 750 },
-                            "& .MuiDataGrid-cell, & .MuiDataGrid-footerContainer": { borderColor: dialogColor("#dfd2c3") },
-                            "& .MuiDataGrid-toolbar, & .MuiDataGrid-footerContainer": { color: dialogColor("#5b3825") },
-                            "& .MuiDataGrid-row:hover": { bgcolor: dialogColor("#f7f2ea"), cursor: "pointer" },
-                            "& .MuiDataGrid-row.financial-row-selected": { bgcolor: dialogColor("#f4e8d6") },
+                            "& .MuiDataGrid-cell, & .MuiDataGrid-footerContainer": { borderColor: "#dfd2c3" },
+                            "& .MuiDataGrid-toolbar, & .MuiDataGrid-footerContainer": { color: "#5b3825" },
+                            "& .MuiDataGrid-row:hover": { bgcolor: "#f7f2ea", cursor: "pointer" },
+                            "& .MuiDataGrid-row.financial-row-selected": { bgcolor: "#f4e8d6" },
                           }}
                         />
                       </Box>
@@ -1440,7 +1415,7 @@ export default function CompanyDetailDialog({ open, onClose, company }) {
                     <Box
                       sx={{
                         flex: 1,
-                        bgcolor: dialogColor("#ffffff"),
+                        bgcolor: "#ffffff",
                         borderRadius: 2,
                         p: 2,
                         boxShadow: "0 8px 20px rgba(15,23,42,.06)",
@@ -1477,9 +1452,9 @@ export default function CompanyDetailDialog({ open, onClose, company }) {
                                 isAnimationActive={true}
                                 label
                               >
-                                <Cell fill={verifiedDialog ? "#83a88e" : "#c89855"} />
-                                <Cell fill={verifiedDialog ? "#315b43" : "#466a56"} />
-                                <Cell fill={verifiedDialog ? "#b3cfb9" : "#9c6648"} />
+                                <Cell fill="#c89855" />
+                                <Cell fill="#466a56" />
+                                <Cell fill="#9c6648" />
                               </Pie>
                             </PieChart>
                           </ResponsiveContainer>
@@ -1557,7 +1532,7 @@ export default function CompanyDetailDialog({ open, onClose, company }) {
                                 sx={{
                                   width: 48,
                                   height: 48,
-                                  bgcolor: avatarUrl ? undefined : dialogColor("#5b3825"),
+                                  bgcolor: avatarUrl ? undefined : "#5b3825",
                                   fontWeight: 600,
                                 }}
                               >
@@ -1656,7 +1631,7 @@ export default function CompanyDetailDialog({ open, onClose, company }) {
                 ) : (
                   <Box
                     sx={{
-                      bgcolor: dialogColor("#ffffff"),
+                      bgcolor: "#ffffff",
 
                                             borderRadius: 3,
                                             p: 2,
@@ -1838,7 +1813,7 @@ export default function CompanyDetailDialog({ open, onClose, company }) {
                                                         <Circle
                                                             size={8}
                                                             fill="currentColor"
-                                                            color={idx === galleryIndex ? dialogColor("#5b3825") : "#9ca3af"}
+                                                            color={idx === galleryIndex ? "#5b3825" : "#9ca3af"}
                                                         />
                                                     </IconButton>
                                                 ))}
@@ -1873,7 +1848,7 @@ export default function CompanyDetailDialog({ open, onClose, company }) {
                                     <>
                                         <Box
                                             sx={{
-                                                bgcolor: dialogColor("#ffffff"),
+                                                bgcolor: "#ffffff",
                                                 borderRadius: 2,
                                                 boxShadow:
                                                     "0 8px 20px rgba(15,23,42,.06)",
@@ -2037,7 +2012,7 @@ export default function CompanyDetailDialog({ open, onClose, company }) {
                                         <Box
                                             sx={{
                                                 mt: 2,
-                                                bgcolor: dialogColor("#ffffff"),
+                                                bgcolor: "#ffffff",
                                                 borderRadius: 2.5,
                                                 boxShadow:
                                                     "0 10px 26px rgba(15,23,42,.10)",
@@ -2159,7 +2134,7 @@ export default function CompanyDetailDialog({ open, onClose, company }) {
                                                                         "hidden",
                                                                     boxShadow:
                                                                         "0 8px 18px rgba(15,23,42,0.15)",
-                                                                    border: `1px solid ${dialogColor("#e5e7eb")}`,
+                                                                    border: "1px solid #e5e7eb",
                                                                     position:
                                                                         "relative",
                                                                 }}
@@ -2299,7 +2274,7 @@ export default function CompanyDetailDialog({ open, onClose, company }) {
                                                             boxShadow:
                                                                 "0 8px 22px rgba(15,23,42,0.06)",
                                                             border: "1px solid rgba(148,163,184,0.35)",
-                                                            bgcolor: dialogColor("#ffffff"),
+                                                            bgcolor: "#ffffff",
                                                         }}
                                                     >
                                                         <Stack
@@ -2319,7 +2294,7 @@ export default function CompanyDetailDialog({ open, onClose, company }) {
                                                                     bgcolor:
                                                                         avatarUrl
                                                                             ? undefined
-                                                                            : dialogColor("#5b3825"),
+                                                                            : "#5b3825",
                                                                     fontWeight: 600,
                                                                 }}
                                                             >
