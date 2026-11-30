@@ -12,6 +12,7 @@ export default function PlanCard({
   desc,
   features = [],
   primaryHref,
+  onPrimaryClick,
   primaryLabel = "Continue",
   backHref,
   selected = false,
@@ -38,7 +39,11 @@ export default function PlanCard({
             <ArrowLeft size={20} aria-hidden="true" />
           </a>
         </Tooltip>
-        <a className="primary" href={primaryHref}>{primaryLabel}</a>
+        {onPrimaryClick ? (
+          <button type="button" className="primary" onClick={onPrimaryClick}>{primaryLabel}</button>
+        ) : (
+          <a className="primary" href={primaryHref}>{primaryLabel}</a>
+        )}
       </div>
     </article>
   );

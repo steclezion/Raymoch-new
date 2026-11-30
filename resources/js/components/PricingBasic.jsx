@@ -1,5 +1,6 @@
 // resources/js/pages/PricingBasic.jsx
 import React from "react";
+import { Toaster, toast } from "sonner";
 
 import Header from "./signup/Header.jsx";
 import Footer from "./signup/Footer.jsx";
@@ -11,9 +12,6 @@ export default function PricingBasic({ routes = {} }) {
   // Safe fallbacks if routes are missing
   const basicCreate =
     routes?.signup?.basic?.create?.individual || "/signup/basic/create/individual";
-  const premiumCreate =
-    routes?.signup?.premium?.create || "/signup/premium/create/individual";
-
   const signupIndex = routes?.signup?.index || "/signup";
 
   // Footer safe fallbacks (so Footer links never crash)
@@ -31,6 +29,7 @@ export default function PricingBasic({ routes = {} }) {
 
       {/* ✅ Import + use Header as you requested */}
       <Header routes={r} />
+      <Toaster position="top-right" />
 
       <Hero title="Basic Plans" subtitle="Pick a plan and explore" />
 
@@ -67,7 +66,7 @@ export default function PricingBasic({ routes = {} }) {
                 "Advanced filters & saved searches",
                 "Export lists to CSV",
               ]}
-              primaryHref={`${premiumCreate}?plan=premium`}
+              onPrimaryClick={() => toast.info("Currently unavailable", { id: "premium-unavailable" })}
               primaryLabel="Continue with Premium"
               backHref={signupIndex}
             />
@@ -158,16 +157,18 @@ html,body{height:100%}
 }
 
 .actions{margin-top:auto;display:flex;gap:10px;flex-wrap:wrap}
-a.primary{
+.plan .primary{
   display:inline-block;
   text-decoration:none;
   background:linear-gradient(135deg,var(--brand-blue-700),var(--brand-blue-500));
   color:#fff;
   padding:12px 16px;
   border-radius:12px;
-  font-weight:900
+  font-weight:900;
+  border:0;
+  cursor:pointer
 }
-a.primary:hover{filter:brightness(1.02)}
+.plan .primary:hover{filter:brightness(1.02)}
 .plan a.back{
   display:inline-grid;
   place-items:center;

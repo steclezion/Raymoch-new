@@ -1,5 +1,6 @@
 // SignupPage.jsx
 import React, { useEffect, useRef, useState } from "react";
+import { Toaster, toast } from "sonner";
 import Header from "./Header.jsx";
 import PlanCard from "./PlanCard.jsx";
 import { PLAN_PRICES } from "../../data/planPricing.js";
@@ -34,8 +35,6 @@ export default function SignupPage({ routes = {} }) {
   const r = {
     ...routes,
     basicCreate: routes?.basicCreate || "/signup/basic/create/individual",
-    businessCreate: routes?.businessCreate || "/signup/business",
-    investorCreate: routes?.investorCreate || "/signup/investor",
     privacy: routes?.privacy || "/privacy",
     terms: routes?.terms || "/terms",
     cookies: routes?.cookies || "/cookies",
@@ -48,6 +47,7 @@ export default function SignupPage({ routes = {} }) {
 
       <div className="page">
         <Header routes={r} />
+        <Toaster position="top-right" />
 
         <section className="hero">
           <div className="hero-inner">
@@ -92,9 +92,8 @@ export default function SignupPage({ routes = {} }) {
                   "Premium Access to Grants",
                   "Premium Access to Policy",
                 ]}
-                loading={pending?.id === "business"}
                 disabled={Boolean(pending)}
-                onCreate={() => selectPlan("business", r.businessCreate)}
+                onCreate={() => toast.info("Currently unavailable", { id: "signup-unavailable" })}
               />
 
               <PlanCard
@@ -110,9 +109,8 @@ export default function SignupPage({ routes = {} }) {
                   "Matching tools",
                   "Market Insight",
                 ]}
-                loading={pending?.id === "investor"}
                 disabled={Boolean(pending)}
-                onCreate={() => selectPlan("investor", r.investorCreate)}
+                onCreate={() => toast.info("Currently unavailable", { id: "signup-unavailable" })}
               />
             </section>
           </div>
