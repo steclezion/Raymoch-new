@@ -682,12 +682,14 @@ export default function Matching({ onSubmitCompany } = {}) {
                   key={service.key}
                   type="button"
                   className="svc-box service-card"
-                  onClick={() =>
-                    openServiceModal(
-                      service.key,
-                    )
-                  }
-                  aria-haspopup="dialog"
+                  onClick={() => {
+                    if (service.key === SERVICE_KEYS.MATCHING) {
+                      window.location.assign("/services?matching=1");
+                      return;
+                    }
+                    openServiceModal(service.key);
+                  }}
+                  aria-haspopup={service.key === SERVICE_KEYS.MATCHING ? undefined : "dialog"}
                   aria-expanded={
                     activeServiceKey ===
                     service.key

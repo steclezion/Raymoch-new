@@ -28,6 +28,20 @@ use App\Http\Controllers\TrialRequestController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
+Route::middleware('web')->prefix('matching')->group(function (): void {
+    $controller = \App\Http\Controllers\Api\MatchingEngineController::class;
+
+    Route::get('{path}', $controller)->where(
+        'path',
+        '(?:reference-data|profile-options|access|applications/business/(?:draft|current)|applications/[0-9]+/(?:matches|professional-business-matches|investor-matches|founder-matches))'
+    );
+
+    Route::post('{path}', $controller)->where(
+        'path',
+        'applications/(?:business(?:/draft|/find-investor)?|investor|founder)'
+    );
+});
+
 Route::middleware('auth::sanctum')->get('/me', function (Request $request) {
     $u = $request->user();
 

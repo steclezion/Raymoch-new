@@ -1,0 +1,6 @@
+fastapi>=0.115,<1
+cryptography>=43,<47
+pydantic>=2.9,<3
+PyMySQL>=1.1,<2
+python-dotenv>=1.0,<2
+uvicorn>=0.30,<1

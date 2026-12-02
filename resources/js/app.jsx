@@ -276,7 +276,10 @@ mountPage(
 mountPage("entire-root", () => import("./pages/Entire.jsx"), { props: routeProps });
 mountPage("home-root", () => import("./pages/Home.jsx"));
 mountPage("dashboard-root", () => import("./pages/Dashboard.jsx"));
-mountPage("services-root", () => import("./pages/Matching.jsx"));
+mountPage("services-root", () =>
+  new URLSearchParams(window.location.search).get("matching") === "1"
+    ? import("./components/services/MatchingPage.jsx")
+    : import("./pages/Matching.jsx"));
 mountPage("MarketInsightRoot", () => import("./pages/Market_Insight.jsx"));
 mountPage("OverviewRoot", () => import("./pages/Overview.jsx"));
 mountPage("insight-detail-root", () => import("./pages/InsightDetail.jsx"));
