@@ -1,0 +1,81 @@
+.ray-insight-page .insights-content {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.insights-content :where(section, aside, article, div, label, a, button, select) {
+  min-inline-size: 0;
+}
+
+.insights-content :where(select, img, svg) {
+  max-inline-size: 100%;
+}
+
+.insights-content :where(a, button, select):focus-visible {
+  outline: 3px solid #b87520;
+  outline-offset: 3px;
+}
+
+.insights-content .insights-visual-header {
+  flex-wrap: wrap;
+}
+
+@media (max-width: 1100px) {
+  .ray-insight-page .insights-content {
+    --insights-main-columns: minmax(0, 1fr);
+    --insights-card-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 900px) {
+  .ray-insight-page .insights-content {
+    --insights-hero-columns: minmax(0, 1fr);
+  }
+
+  /* Replace positioned graphics with regular tiles when they can no longer fit. */
+  .insights-content :is(.insights-signal-map, .insights-country-grid) {
+    position: static !important;
+    transform: none !important;
+    inline-size: auto !important;
+    block-size: auto !important;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+    gap: 10px;
+    margin-block: 20px;
+  }
+
+  .insights-content .insights-signal-map {
+    margin-inline: 16px;
+  }
+
+  .insights-content :is(.insights-signal-map, .insights-country-grid) > * {
+    position: static !important;
+    transform: none !important;
+    inline-size: auto !important;
+    block-size: auto !important;
+    min-inline-size: 0 !important;
+    min-block-size: 44px;
+    padding: 8px !important;
+  }
+
+  .insights-content .insights-signal-core {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    border-radius: 14px !important;
+  }
+
+  .insights-content .insights-country-grid > * > span {
+    transform: none !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .ray-insight-page .insights-content {
+    --insights-pair-columns: minmax(0, 1fr);
+    --insights-card-columns: minmax(0, 1fr);
+  }
+
+  .insights-content :where(button, select) {
+    min-block-size: 44px;
+  }
+}

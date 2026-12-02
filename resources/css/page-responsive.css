@@ -1,0 +1,43 @@
+/* Shared by every React page mount, including the standalone login mount. */
+[data-raymoch-page] {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+[data-raymoch-page] :where(main, section, article, aside, form, fieldset) {
+  min-inline-size: 0;
+}
+
+[data-raymoch-page] :where(img, video, canvas, iframe, input, textarea, select) {
+  max-inline-size: 100%;
+}
+
+[data-raymoch-page] :where(h1, h2, h3, h4, p, dd, legend) {
+  overflow-wrap: anywhere;
+}
+
+[data-raymoch-page] :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+/* Keep wide comparison data in its own scrollable region. */
+[data-raymoch-page] .pricing-table-wrap {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+@media (max-width: 800px) {
+  [data-raymoch-page] {
+    --raymoch-overview-panels: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  [data-raymoch-page] :where(input:not([type]), input[type="text"], input[type="email"],
+    input[type="search"], input[type="password"], input[type="tel"], input[type="url"],
+    input[type="number"], select, textarea) {
+    /* Keep iOS from unexpectedly zooming the viewport when a field gets focus. */
+    font-size: max(1rem, 16px);
+  }
+}

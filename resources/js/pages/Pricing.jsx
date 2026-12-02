@@ -216,7 +216,7 @@ export default function Pricing({ routes = {} }) {
               <h2 id="pricing-comparison-title">What each plan includes</h2>
             </div>
 
-            <div className="pricing-table-wrap">
+            <div className="pricing-table-wrap" role="region" aria-label="Plan comparison" tabIndex={0}>
               <table className="pricing-table">
                 <thead>
                   <tr>

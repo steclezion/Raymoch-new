@@ -1,4 +1,5 @@
 import "../css/app.css";
+import "../css/page-responsive.css";
 import React, {
   createContext,
   useContext,
@@ -212,6 +213,7 @@ function AppShell({ children }) {
 async function mountPage(id, importer, { props = {}, wrap } = {}) {
   const el = document.getElementById(id);
   if (!el) return false;
+  el.setAttribute("data-raymoch-page", "");
 
   try {
     const module = await importer();
@@ -353,6 +355,7 @@ const loginMount =
   document.getElementById("doot") || document.getElementById("login-root");
 
 if (loginMount) {
+  loginMount.setAttribute("data-raymoch-page", "");
   import("./components/Login.jsx")
     .then(({ default: Login }) => {
       createRoot(loginMount).render(

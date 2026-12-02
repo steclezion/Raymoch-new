@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import HorizontalNavigation from "../components/HorizontalNavigation.jsx";
 import Footer from "../components/layout_master/Footer.jsx";
 import { ResponsiveController } from "../components/ResponsiveController.jsx";
+import "../styles/market-insight-responsive.css";
 
 /*
   Insight.jsx
@@ -675,8 +676,8 @@ export default function Market_Insight() {
   return (
     <ResponsiveController>
       <div className="ray-insight-page" style={S.page}>
-        <HorizontalNavigation activePath="/insight" />
-        <main>{PAGE_SEQUENCE.filter((section) => section.enabled).map(renderSection)}</main>
+        <HorizontalNavigation activePath="/insights" />
+        <main className="insights-content">{PAGE_SEQUENCE.filter((section) => section.enabled).map(renderSection)}</main>
         <Footer />
       </div>
     </ResponsiveController>
@@ -714,7 +715,7 @@ function HeroSection({ S }) {
           </div>
 
           <div style={S.heroVisualCard} aria-label="Raymoch Insight tracking visual">
-            <div style={S.visualTopRow}>
+            <div className="insights-visual-header" style={S.visualTopRow}>
               <div>
                 <div style={S.visualKicker}>Live architecture</div>
                 <div style={S.visualTitle}>Online + Database</div>
@@ -722,7 +723,7 @@ function HeroSection({ S }) {
               <div style={S.visualBadge}>Scored signals</div>
             </div>
 
-            <div style={S.signalMap}>
+            <div className="insights-signal-map" style={S.signalMap}>
               {[
                 "Policy",
                 "Markets",
@@ -734,11 +735,11 @@ function HeroSection({ S }) {
                 "Global",
                 "Reports",
               ].map((item, index) => (
-                <div key={item} style={{ ...S.signalTile, ...getSignalTileStyle(index) }}>
+                <div className="insights-signal-tile" key={item} style={{ ...S.signalTile, ...getSignalTileStyle(index) }}>
                   {item}
                 </div>
               ))}
-              <div style={S.signalCore}>
+              <div className="insights-signal-core" style={S.signalCore}>
                 <div style={S.signalCoreTitle}>Insight</div>
                 <div style={S.signalCoreText}>decision context</div>
               </div>
@@ -959,7 +960,7 @@ function CountrySignalMapSection({
           </aside>
 
           <div style={S.countryVisualPanel}>
-            <div style={S.countryVisualHeader}>
+            <div className="insights-visual-header" style={S.countryVisualHeader}>
               <div>
                 <div style={S.visualKickerLight}>Selected lens</div>
                 <h3 style={S.countryVisualTitle}>{countryMapSector} · {countryLens}</h3>
@@ -967,7 +968,7 @@ function CountrySignalMapSection({
               <div style={S.countryCountPill}>{selectedCountries.length} tracked countries</div>
             </div>
 
-            <div style={S.countryMosaicWrap}>
+            <div className="insights-country-grid" style={S.countryMosaicWrap}>
               {topCountries.map((item, index) => (
                 <a
                   key={item.country}
@@ -1244,7 +1245,7 @@ function makeStyles(brand, type, layout, controllers) {
     wrap: {
       maxWidth: layout.wrapMax,
       margin: "0 auto",
-      padding: `0 ${layout.wrapPadX}px`,
+      paddingInline: `clamp(12px, 3vw, ${layout.wrapPadX}px)`,
     },
 
     heroShell: {
@@ -1256,7 +1257,7 @@ function makeStyles(brand, type, layout, controllers) {
     heroGrid: {
       minHeight: controllers.hero.minHeight,
       display: "grid",
-      gridTemplateColumns: controllers.hero.gridColumns,
+      gridTemplateColumns: `var(--insights-hero-columns, ${controllers.hero.gridColumns})`,
       gap: controllers.hero.gap,
       alignItems: "stretch",
       borderRadius: 34,
@@ -1267,7 +1268,7 @@ function makeStyles(brand, type, layout, controllers) {
     },
 
     heroCopy: {
-      padding: "56px 54px",
+      padding: "clamp(20px, 4vw, 56px)",
       display: "flex",
       flexDirection: "column",
       justifyContent: "center",
@@ -1554,7 +1555,7 @@ function makeStyles(brand, type, layout, controllers) {
 
     deskGrid: {
       display: "grid",
-      gridTemplateColumns: controllers.desk.gridColumns,
+      gridTemplateColumns: `var(--insights-main-columns, ${controllers.desk.gridColumns})`,
       gap: controllers.desk.gap,
       alignItems: "stretch",
     },
@@ -1806,7 +1807,7 @@ function makeStyles(brand, type, layout, controllers) {
 
     trackerGrid: {
       display: "grid",
-      gridTemplateColumns: controllers.tracker.gridColumns,
+      gridTemplateColumns: `var(--insights-pair-columns, ${controllers.tracker.gridColumns})`,
       gap: controllers.tracker.gap,
     },
 
@@ -1869,7 +1870,7 @@ function makeStyles(brand, type, layout, controllers) {
 
     regionalGrid: {
       display: "grid",
-      gridTemplateColumns: controllers.regions.gridColumns,
+      gridTemplateColumns: `var(--insights-card-columns, ${controllers.regions.gridColumns})`,
       gap: controllers.regions.gap,
     },
 
@@ -1908,7 +1909,7 @@ function makeStyles(brand, type, layout, controllers) {
 
     countrySignalLayout: {
       display: "grid",
-      gridTemplateColumns: controllers.countries.gridColumns,
+      gridTemplateColumns: `var(--insights-main-columns, ${controllers.countries.gridColumns})`,
       gap: controllers.countries.gap,
       alignItems: "stretch",
     },
@@ -2046,7 +2047,7 @@ function makeStyles(brand, type, layout, controllers) {
 
     countryDonutRow: {
       display: "grid",
-      gridTemplateColumns: "170px 1fr",
+      gridTemplateColumns: "var(--insights-pair-columns, 170px minmax(0, 1fr))",
       gap: 18,
       alignItems: "center",
       marginTop: 8,
@@ -2163,7 +2164,7 @@ function makeStyles(brand, type, layout, controllers) {
 
     sectorGrid: {
       display: "grid",
-      gridTemplateColumns: controllers.sectors.gridColumns,
+      gridTemplateColumns: `var(--insights-card-columns, ${controllers.sectors.gridColumns})`,
       gap: controllers.sectors.gap,
     },
 
@@ -2204,7 +2205,7 @@ function makeStyles(brand, type, layout, controllers) {
 
     spilloverGrid: {
       display: "grid",
-      gridTemplateColumns: controllers.spillovers.gridColumns,
+      gridTemplateColumns: `var(--insights-card-columns, ${controllers.spillovers.gridColumns})`,
       gap: controllers.spillovers.gap,
     },
 
@@ -2238,7 +2239,7 @@ function makeStyles(brand, type, layout, controllers) {
       padding: 34,
       boxShadow: brand.shadows.lg,
       display: "grid",
-      gridTemplateColumns: "0.78fr 1.22fr",
+      gridTemplateColumns: "var(--insights-main-columns, minmax(0, .78fr) minmax(0, 1.22fr))",
       gap: 28,
       alignItems: "center",
     },
@@ -2315,7 +2316,7 @@ function makeStyles(brand, type, layout, controllers) {
       boxShadow: brand.shadows.md,
       padding: "34px 38px",
       display: "grid",
-      gridTemplateColumns: "1fr auto",
+      gridTemplateColumns: "var(--insights-pair-columns, minmax(0, 1fr) auto)",
       gap: 28,
       alignItems: "center",
     },
@@ -2364,7 +2365,7 @@ function makeStyles(brand, type, layout, controllers) {
 
     researchGrid: {
       display: "grid",
-      gridTemplateColumns: controllers.research.gridColumns,
+      gridTemplateColumns: `var(--insights-card-columns, ${controllers.research.gridColumns})`,
       gap: controllers.research.gap,
     },
 
@@ -2422,6 +2423,7 @@ function makeStyles(brand, type, layout, controllers) {
 
     businessIntelHeader: {
       display: "flex",
+      flexWrap: "wrap",
       justifyContent: "space-between",
       gap: 24,
       alignItems: "flex-start",
@@ -2497,7 +2499,7 @@ function makeStyles(brand, type, layout, controllers) {
 
     businessIntelGrid: {
       display: "grid",
-      gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
+      gridTemplateColumns: "var(--insights-card-columns, repeat(3, minmax(0, 1fr)))",
       gap: 16,
     },
 

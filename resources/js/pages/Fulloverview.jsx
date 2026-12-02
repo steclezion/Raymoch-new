@@ -506,7 +506,7 @@ function makeStyles(brand, type, layout, components) {
     tokens: { colors: c, gradients: brand.gradients, shadows: brand.shadows, type, layout, components },
 
     page: { background: c.surface, fontFamily: type.family.body, color: c.text },
-    wrap: { maxWidth: layout.wrapMax, margin: "0 auto", padding: `0 ${layout.wrapPadX}px` },
+    wrap: { maxWidth: layout.wrapMax, margin: "0 auto", paddingInline: `clamp(12px, 3vw, ${layout.wrapPadX}px)` },
 
     hero: {
       background: brand.gradients.hero,
@@ -586,7 +586,7 @@ function makeStyles(brand, type, layout, components) {
 
     sectionHeadRow: { display: "flex", justifyContent: "space-between", alignItems: "end", gap: 20, marginBottom: 26, flexWrap: "wrap" },
 
-    metricGrid: { display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: layout.gridGap },
+    metricGrid: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 12rem), 1fr))", gap: layout.gridGap },
     metricCard: {
       background: c.white,
       border: `1px solid ${c.border}`,
@@ -628,7 +628,7 @@ function makeStyles(brand, type, layout, components) {
       color: c.text,
     },
 
-    panelGrid: { display: "grid", gridTemplateColumns: "1.25fr 0.75fr", gap: layout.gridGap, alignItems: "start" },
+    panelGrid: { display: "grid", gridTemplateColumns: "var(--raymoch-overview-panels, minmax(0, 1.25fr) minmax(0, .75fr))", gap: layout.gridGap, alignItems: "start" },
     panelCardMain: {
       border: `1px solid ${c.border}`,
       borderRadius: 24,
@@ -663,7 +663,7 @@ function makeStyles(brand, type, layout, components) {
     donutCenterValue: { fontSize: 30, fontWeight: 900, color: c.brandDeep, maxWidth: 170 },
     donutCenterLabel: { marginTop: 6, fontSize: 14, color: c.body, fontWeight: 700 },
 
-    legendGrid: { marginTop: 22, display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 12 },
+    legendGrid: { marginTop: 22, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: 12 },
     legendItem: {
       display: "flex",
       alignItems: "center",
@@ -691,7 +691,7 @@ function makeStyles(brand, type, layout, components) {
     feedRowTitle: { fontWeight: 800, lineHeight: 1.4 },
     feedRowMeta: { marginTop: 6, fontSize: 13, color: c.muted },
 
-    signalGrid: { display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: layout.gridGap },
+    signalGrid: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 13rem), 1fr))", gap: layout.gridGap },
     signalCard: {
       display: "block",
       textDecoration: "none",
@@ -716,7 +716,7 @@ function makeStyles(brand, type, layout, components) {
     signalTitle: { marginTop: 14, fontWeight: 900, lineHeight: 1.35, fontSize: 18 },
     signalMeta: { marginTop: 10, color: c.body, fontSize: 14 },
 
-    reportGrid: { display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: layout.gridGap },
+    reportGrid: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 15rem), 1fr))", gap: layout.gridGap },
     reportCard: {
       display: "block",
       textDecoration: "none",
@@ -730,7 +730,7 @@ function makeStyles(brand, type, layout, components) {
     reportTitle: { marginTop: 10, fontSize: 22, lineHeight: 1.25, fontWeight: 900 },
     reportText: { marginTop: 10, color: c.body, lineHeight: type.body.line },
 
-    quickLinksGrid: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: layout.gridGap },
+    quickLinksGrid: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 15rem), 1fr))", gap: layout.gridGap },
     quickCard: { border: `1px solid ${c.border}`, borderRadius: 22, padding: 24, background: c.white },
     quickPills: { display: "flex", gap: 10, flexWrap: "wrap", marginTop: 16 },
     quickPill: {
