@@ -218,6 +218,7 @@ export default function Services({ onSubmitCompany } = {}) {
       {
         key: SERVICE_KEYS.PARTNER_PROGRAMS,
         title: "Partner Programs",
+        hidden: true,
         icon: Handshake,
         subtitle:
           "Accelerators & syndicates, plugged in.",
