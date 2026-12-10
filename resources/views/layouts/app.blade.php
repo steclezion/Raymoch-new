@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
 
-  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-56NL3MVM"></script>
+  <script async src="https://www.googletagmanager.com/gtm.js?id=G-6346MQGBBK"></script>
  
  <script>
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
   gtag('js', new Date());
-  gtag('config', 'G-XXXXXXXXXX');
+  gtag('config', 'G-6346MQGBBK');
 </script>
 
 
