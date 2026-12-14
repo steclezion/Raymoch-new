@@ -101,9 +101,81 @@ function AuthProvider({ children }) {
     }
   };
 
+      useEffect(() => {
+
+        const GA_ID = "G-6346MQGBBK";
+        //const GA_ID = "GTM-56NL3MVM";
+
+        // Prevent duplicate initialization
+        if (document.getElementById("google-analytics")) {
+            return;
+        }
+
+        // Initialize Google Analytics
+        window.dataLayer = window.dataLayer || [];
+
+        window.gtag = function () {
+            window.dataLayer.push(arguments);
+        };
+
+        window.gtag("js", new Date());
+        window.gtag("config", GA_ID);
+
+        // Load Google Analytics script
+        const script = document.createElement("script");
+
+        script.id = "google-analytics";
+        script.async = true;
+        script.src = `https://www.googletagmanager.com/gtag/js?id=${GA_ID}`;
+
+        document.head.appendChild(script);
+
+    }, []);
+
+
+
+
+
+
   useEffect(() => {
     refreshAuth();
   }, []);
+
+      useEffect(() => {
+
+        const GA_ID = "G-6346MQGBBK";
+
+        // Prevent duplicate initialization
+        if (document.getElementById("google-analytics")) {
+            return;
+        }
+
+        // Initialize Google Analytics
+        window.dataLayer = window.dataLayer || [];
+
+        window.gtag = function () {
+            window.dataLayer.push(arguments);
+        };
+
+        window.gtag("js", new Date());
+        window.gtag("config", GA_ID);
+
+        // Load Google Analytics script
+        const script = document.createElement("script");
+
+        script.id = "google-analytics";
+        script.async = true;
+        script.src = `https://www.googletagmanager.com/gtag/js?id=${GA_ID}`;
+
+        document.head.appendChild(script);
+
+    }, []);
+
+    return (
+        <>
+            {/* Your existing application components */}
+        </>
+    );
 
   useEffect(() => {
     if (!booted || !isAuthenticated) {
