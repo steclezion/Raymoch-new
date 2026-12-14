@@ -12,6 +12,7 @@ import { createRoot } from "react-dom/client";
 import { Toaster } from "sonner";
 import { BrowserRouter } from "react-router-dom";
 import { clearAuthUserCache, getAuthUser } from "./lib/auth.js";
+import "./lib/analytics.js";
 import { LoginActivityService } from "./services/LoginActivityService.js";
 import CookiePreferences from "./components/CookiePreferences.jsx";
 import { AuthProvider as SharedAuthProvider } from "./context/AuthContext.jsx";
