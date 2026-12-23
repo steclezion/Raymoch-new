@@ -143,7 +143,6 @@ Route::middleware(['guest', 'throttle:50,1'])->group(function () {
     Route::view('/security', 'pages.entire')->name('security');
 
     Route::get('/services/options', [ServiceController::class, 'options'])->name('services.options');
-    Route::view('/services', 'pages.services.index')->name('services');
 });
 
 // Public pages: available to both guests and authenticated users.
@@ -279,6 +278,8 @@ Route::middleware('auth')->prefix('auth/activity')->group(function () {
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/notifications', [NotificationController::class, 'page'])->name('notifications.page');
+        Route::view('/services', 'pages.services.index')->name('services');
+
     Route::get('/notifications/data', [NotificationController::class, 'index'])->name('notifications.data');
     Route::patch('/notifications/{notification}/read', [NotificationController::class, 'update'])->name('notifications.update');
     Route::post('/notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
