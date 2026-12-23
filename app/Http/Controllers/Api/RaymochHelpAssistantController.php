@@ -942,9 +942,9 @@ PROMPT;
                 | JSON_THROW_ON_ERROR
         );
 
-        if (str_contains($template, '{{VALIDATION_CATALOG}}')) {
+        if (str_contains($template, '{{ VALIDATION_CATALOG }}')) {
             return str_replace(
-                '{{VALIDATION_CATALOG}}',
+                '{{ VALIDATION_CATALOG }}',
                 $validationCatalog,
                 $template
             );

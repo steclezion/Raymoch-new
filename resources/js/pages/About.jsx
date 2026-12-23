@@ -7,13 +7,14 @@ import { ResponsiveController } from "../components/ResponsiveController.jsx";
 import "../styles/about.css";
 
 const About = () => {
+  const routes = window.ROUTES ?? {};
   useEffect(() => {
     if (window.initAfricanSlider) window.initAfricanSlider();
   }, []);
 
   return (
     <ResponsiveController>
-      <AuthAwareNavigation activePath="/about" />
+      <AuthAwareNavigation activePath="/about" routes={routes} />
 
       <div className="ray-about">
         {/* HERO */}
@@ -272,12 +273,12 @@ const About = () => {
           <section id="contact" className="ray-about__block ray-about__card ray-about__cta-banner">
             <h3>Want to list, partner, or explore programs?</h3>
             <div className="ray-about__cta-buttons">
-              <a className="ray-about__cta" href="verification.html" data-tooltip="Start the Raymoch business verification process">
+              <a className="ray-about__cta" href={routes.requestVerification } data-tooltip="Start the Raymoch business verification process">
                 Request Verification
               </a>
-              <a className="ray-about__ghost" href="Services.html" data-tooltip="Explore Raymoch programs and professional services">
+              {/* <a className="ray-about__ghost" href={routes.services ?? "/services"} data-tooltip="Explore Raymoch programs and professional services">
                 Explore Services
-              </a>
+              </a> */}
             </div>
           </section>
         </main>
@@ -285,7 +286,7 @@ const About = () => {
 
       {/* ✅ Footer OUTSIDE rm-about so it sticks to bottom properly */}
       <RaymochInformationSupporter />
-      <Footer />
+      <Footer routes={routes} />
     </ResponsiveController>
   );
 };

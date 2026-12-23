@@ -143,12 +143,12 @@ Route::middleware(['guest', 'throttle:50,1'])->group(function () {
     Route::view('/security', 'pages.entire')->name('security');
 
     Route::get('/services/options', [ServiceController::class, 'options'])->name('services.options');
+    Route::view('/services', 'pages.services.index')->name('services');
 });
 
 // Public pages: available to both guests and authenticated users.
 Route::view('/about', 'pages.about')->name('about');
 Route::view('/security_raymoch', 'pages.security')->name('security_raymoch');
-Route::view('/services', 'pages.services.index')->name('services');
 Route::redirect('/matching', '/services', 301)->name('matching');
 Route::view('/pricing', 'pages.Pricing')->name('pricing');
 Route::view('/for-businesses', 'pages.for-businesses')->name('for-businesses');
